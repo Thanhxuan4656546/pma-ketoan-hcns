@@ -1170,7 +1170,7 @@ function renderDebts() {
 
 // ======================== EMPLOYEES ========================
 function renderEmployees(data) {
-  const sc = {Đang làm:'badge-success',Thử việc:'badge-info','Nghỉ phép':'badge-warning','Nghỉ việc':'badge-danger'};
+  const sc = {'Đang làm':'badge-success','Thử việc':'badge-info','Nghỉ phép':'badge-warning','Nghỉ việc':'badge-danger'};
   document.getElementById('empBody').innerHTML = data.map((e,i) => `<tr>
     <td><div style="display:flex;align-items:center;gap:8px">
       <div class="avatar" style="background:${colors[i%colors.length]}">${e.name.split(' ').slice(-2).map(w=>w[0]).join('')}</div>
