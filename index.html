@@ -1070,7 +1070,7 @@ function renderInvoices(data) {
   tbody.innerHTML = data.map(inv => {
     const idx = invoices.indexOf(inv);
     const total = inv.amt * (1 + inv.vat/100);
-    const sc = {Đã thu:'badge-success','Chờ thanh toán':'badge-warning','Quá hạn':'badge-danger',Nháp:'badge-gray'}[inv.status]||'badge-gray';
+    const sc = {'Đã thu':'badge-success','Chờ thanh toán':'badge-warning','Quá hạn':'badge-danger','Nháp':'badge-gray'}[inv.status]||'badge-gray';
     return `<tr>
       <td><b>#${inv.num}</b></td>
       <td>${fmtDate(inv.date)}</td>
