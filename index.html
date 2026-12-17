@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMA - Phần mềm Kế toán & HCNS</title>
+<meta name="claude:search" content="Phần mềm quản lý kế toán và hành chính nhân sự cho công ty PMA. Bao gồm hóa đơn, thu chi, bảng lương, chấm công, nhân viên, báo cáo tài chính. Ứng dụng web tiếng Việt cho doanh nghiệp vừa và nhỏ.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1e6fe8;
+    --primary-dark: #1557c0;
+    --primary-light: #e8f0fd;
+    --secondary: #0ea5e9;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --purple: #8b5cf6;
+    --bg: #f0f4f8;
+    --sidebar-bg: #0f172a;
+    --sidebar-text: #94a3b8;
+    --sidebar-active: #1e6fe8;
+    --card-bg: #ffffff;
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --border: #e2e8f0;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-primary); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 256px; min-width: 256px; background: var(--sidebar-bg); color: var(--sidebar-text);
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh;
+    z-index: 100; transition: transform 0.3s;
+  }
+  .sidebar-logo {
+    padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px; background: var(--primary); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .logo-text { font-size: 15px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .logo-sub { font-size: 10px; color: var(--sidebar-text); font-weight: 400; }
+  .sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 0; }
+  .nav-section { padding: 8px 16px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 16px; cursor: pointer;
+    border-radius: 8px; margin: 1px 8px; font-size: 13.5px; transition: all 0.15s;
+    color: var(--sidebar-text);
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: #e2e8f0; }
+  .nav-item.active { background: var(--primary); color: #fff; }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+  .sidebar-footer {
+    padding: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .user-avatar {
+    width: 34px; height: 34px; background: var(--primary); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #fff;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--sidebar-text); }
+
+  /* MAIN CONTENT */
+  .main { margin-left: 256px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    background: var(--card-bg); border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 60px; display: flex; align-items: center;
+    gap: 16px; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-size: 16px; font-weight: 600; flex: 1; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    border: none; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-outline { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-outline:hover { background: var(--bg); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+
+  .content { padding: 24px; flex: 1; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 14px; font-weight: 600; }
+  .card-body { padding: 20px; }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi-card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; }
+  .kpi-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .kpi-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .badge-up { background: #dcfce7; color: #16a34a; }
+  .badge-down { background: #fee2e2; color: #dc2626; }
+  .kpi-value { font-size: 22px; font-weight: 700; }
+  .kpi-label { font-size: 12px; color: var(--text-secondary); }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .col-span-2 { grid-column: span 2; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--bg); padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafc; }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-success { background: #dcfce7; color: #16a34a; }
+  .badge-warning { background: #fef3c7; color: #d97706; }
+  .badge-danger { background: #fee2e2; color: #dc2626; }
+  .badge-info { background: #dbeafe; color: #2563eb; }
+  .badge-purple { background: #ede9fe; color: #7c3aed; }
+  .badge-gray { background: #f1f5f9; color: #64748b; }
+
+  /* FORMS */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+  .form-control {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-family: inherit; transition: border-color 0.15s; outline: none; background: #fff;
+  }
+  .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,111,232,0.08); }
+  select.form-control { cursor: pointer; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 540px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-md); }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 15px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-secondary); line-height: 1; padding: 2px; }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* SEARCH & FILTERS */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-box { position: relative; flex: 1; min-width: 200px; }
+  .search-box input { width: 100%; padding: 8px 12px 8px 36px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
+  .search-box input:focus { border-color: var(--primary); }
+  .search-box::before { content: '🔍'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; }
+
+  /* AVATAR */
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; flex-shrink: 0; }
+
+  /* CHARTS */
+  .chart-container { position: relative; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab-btn { padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--text-secondary); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* PROGRESS */
+  .progress { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 3px; transition: width 0.5s; }
+
+  /* NOTIFICATION DOT */
+  .notif-dot { width: 7px; height: 7px; background: var(--danger); border-radius: 50%; display: inline-block; }
+
+  /* TIMELINE */
+  .timeline { display: flex; flex-direction: column; gap: 16px; }
+  .timeline-item { display: flex; gap: 12px; }
+  .timeline-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .timeline-content { flex: 1; }
+  .timeline-title { font-size: 13px; font-weight: 500; }
+  .timeline-time { font-size: 11px; color: var(--text-secondary); }
+
+  /* STAT ROW */
+  .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .stat-row:last-child { border-bottom: none; }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text-secondary); }
+  .empty .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  /* MONTH NAVIGATION */
+  .month-nav { display: flex; align-items: center; gap: 12px; }
+  .month-nav button { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 14px; }
+  .month-nav .month-label { font-size: 14px; font-weight: 600; min-width: 140px; text-align: center; }
+
+  /* ATTENDANCE GRID */
+  .att-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .att-day { text-align: center; padding: 4px 2px; }
+  .att-day-name { font-size: 10px; font-weight: 600; color: var(--text-secondary); padding: 4px 0 6px; }
+  .att-cell { width: 100%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; border: none; transition: all 0.15s; }
+  .att-cell.present { background: #dcfce7; color: #16a34a; font-weight: 600; }
+  .att-cell.absent { background: #fee2e2; color: #dc2626; font-weight: 600; }
+  .att-cell.leave { background: #fef3c7; color: #d97706; font-weight: 600; }
+  .att-cell.weekend { background: #f8fafc; color: #94a3b8; }
+  .att-cell.today { ring: 2px solid var(--primary); outline: 2px solid var(--primary); }
+  .att-cell.empty-day { visibility: hidden; }
+
+  /* CHART WRAP */
+  .chart-wrap { height: 240px; }
+  .chart-wrap canvas { max-height: 240px !important; }
+
+  /* PAYSLIP */
+  .payslip-box { border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 800px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .form-row-3 { grid-template-columns: 1fr; }
+  }
+
+  /* HAMBURGER */
+  .hamburger { display: none; background: none; border: none; font-size: 22px; cursor: pointer; }
+  @media (max-width: 800px) { .hamburger { display: flex; } }
+
+  /* OVERLAY */
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 90; }
+  .sidebar-overlay.open { display: block; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">💼</div>
+    <div>
+      <div class="logo-text">PMA</div>
+      <div class="logo-sub">Kế toán & HCNS</div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Tổng quan</div>
+    <div class="nav-item active" onclick="showPage('dashboard', this)">
+      <span class="icon">📊</span> Dashboard
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">Kế toán</div>
+    <div class="nav-item" onclick="showPage('invoices', this)">
+      <span class="icon">🧾</span> Hóa đơn
+    </div>
+    <div class="nav-item" onclick="showPage('transactions', this)">
+      <span class="icon">💳</span> Thu chi
+    </div>
+    <div class="nav-item" onclick="showPage('debts', this)">
+      <span class="icon">🔄</span> Công nợ
+    </div>
+    <div class="nav-item" onclick="showPage('reports', this)">
+      <span class="icon">📈</span> Báo cáo
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">Hành chính nhân sự</div>
+    <div class="nav-item" onclick="showPage('employees', this)">
+      <span class="icon">👥</span> Nhân viên
+    </div>
+    <div class="nav-item" onclick="showPage('attendance', this)">
+      <span class="icon">🗓️</span> Chấm công
+    </div>
+    <div class="nav-item" onclick="showPage('payroll', this)">
+      <span class="icon">💰</span> Bảng lương
+    </div>
+    <div class="nav-item" onclick="showPage('leaves', this)">
+      <span class="icon">🌴</span> Nghỉ phép
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">Hệ thống</div>
+    <div class="nav-item" onclick="showPage('settings', this)">
+      <span class="icon">⚙️</span> Cài đặt
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">AD</div>
+    <div class="user-info">
+      <div class="user-name">Admin PMA</div>
+      <div class="user-role">Quản trị viên</div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    <div class="topbar-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-actions">
+      <span style="font-size:12px;color:var(--text-secondary)">Tháng 12/2026</span>
+      <button class="btn btn-primary" id="topbarAction" onclick="topbarActionFn()">+ Thêm mới</button>
+    </div>
+  </header>
+
+  <!-- CONTENT PAGES -->
+  <div class="content">
+
+    <!-- ======================== DASHBOARD ======================== -->
+    <div class="page active" id="page-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:#eff6ff"><span>💵</span></div>
+            <span class="kpi-badge badge-up">↑ 12.4%</span>
+          </div>
+          <div>
+            <div class="kpi-value">845.200.000 đ</div>
+            <div class="kpi-label">Doanh thu tháng</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:#fef3c7"><span>📤</span></div>
+            <span class="kpi-badge badge-down">↑ 5.1%</span>
+          </div>
+          <div>
+            <div class="kpi-value">312.700.000 đ</div>
+            <div class="kpi-label">Chi phí tháng</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:#f0fdf4"><span>📊</span></div>
+            <span class="kpi-badge badge-up">↑ 18.2%</span>
+          </div>
+          <div>
+            <div class="kpi-value">532.500.000 đ</div>
+            <div class="kpi-label">Lợi nhuận tháng</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-icon" style="background:#fdf4ff"><span>👥</span></div>
+            <span class="kpi-badge badge-up">+2 mới</span>
+          </div>
+          <div>
+            <div class="kpi-value">24</div>
+            <div class="kpi-label">Tổng nhân viên</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Doanh thu & Chi phí 6 tháng</div>
+            <span style="font-size:12px;color:var(--text-secondary)">Jul – Dec 2026</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Cơ cấu chi phí</div>
+            <span style="font-size:12px;color:var(--text-secondary)">Tháng 12</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap"><canvas id="expenseChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Hóa đơn gần đây</div>
+            <button class="btn btn-outline btn-sm" onclick="showPage('invoices', document.querySelector('[onclick*=invoices]'))">Xem tất cả</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Số HĐ</th><th>Khách hàng</th><th>Giá trị</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                <tr><td><b>#INV-0048</b></td><td>Cty ABC</td><td>45.000.000 đ</td><td><span class="badge badge-success">Đã thu</span></td></tr>
+                <tr><td><b>#INV-0047</b></td><td>Cty XYZ</td><td>28.500.000 đ</td><td><span class="badge badge-warning">Chờ thanh toán</span></td></tr>
+                <tr><td><b>#INV-0046</b></td><td>Cty DEF</td><td>72.000.000 đ</td><td><span class="badge badge-success">Đã thu</span></td></tr>
+                <tr><td><b>#INV-0045</b></td><td>Cty GHI</td><td>15.300.000 đ</td><td><span class="badge badge-danger">Quá hạn</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Nhân sự nổi bật</div>
+            <button class="btn btn-outline btn-sm" onclick="showPage('employees', document.querySelector('[onclick*=employees]'))">Xem tất cả</button>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div style="padding:4px 0">
+              <div class="stat-row" style="padding:12px 20px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="avatar" style="background:#3b82f6">NV</div>
+                  <div><div style="font-size:13px;font-weight:500">Nguyễn Văn A</div><div style="font-size:11px;color:var(--text-secondary)">Kế toán trưởng</div></div>
+                </div>
+                <span class="badge badge-success">Đang làm</span>
+              </div>
+              <div class="stat-row" style="padding:12px 20px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="avatar" style="background:#8b5cf6">TT</div>
+                  <div><div style="font-size:13px;font-weight:500">Trần Thị B</div><div style="font-size:11px;color:var(--text-secondary)">Nhân sự</div></div>
+                </div>
+                <span class="badge badge-success">Đang làm</span>
+              </div>
+              <div class="stat-row" style="padding:12px 20px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="avatar" style="background:#f59e0b">LH</div>
+                  <div><div style="font-size:13px;font-weight:500">Lê Hoàng C</div><div style="font-size:11px;color:var(--text-secondary)">Kinh doanh</div></div>
+                </div>
+                <span class="badge badge-warning">Nghỉ phép</span>
+              </div>
+              <div class="stat-row" style="padding:12px 20px;border-bottom:none">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="avatar" style="background:#10b981">PD</div>
+                  <div><div style="font-size:13px;font-weight:500">Phạm Đức D</div><div style="font-size:11px;color:var(--text-secondary)">IT</div></div>
+                </div>
+                <span class="badge badge-success">Đang làm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== HÓA ĐƠN ======================== -->
+    <div class="page" id="page-invoices">
+      <div class="toolbar">
+        <div class="search-box"><input type="text" id="invoiceSearch" placeholder="Tìm hóa đơn, khách hàng..." oninput="filterInvoices()"></div>
+        <select class="form-control" style="width:150px" id="invoiceStatusFilter" onchange="filterInvoices()">
+          <option value="">Tất cả trạng thái</option>
+          <option value="Đã thu">Đã thu</option>
+          <option value="Chờ thanh toán">Chờ thanh toán</option>
+          <option value="Quá hạn">Quá hạn</option>
+          <option value="Nháp">Nháp</option>
+        </select>
+        <button class="btn btn-outline" onclick="exportInvoices()">📥 Xuất Excel</button>
+        <button class="btn btn-primary" onclick="openModal('invoiceModal')">+ Tạo hóa đơn</button>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0">
+          <div class="table-wrap">
+            <table id="invoiceTable">
+              <thead><tr><th>Số HĐ</th><th>Ngày</th><th>Khách hàng</th><th>MST</th><th>Giá trị</th><th>Thuế VAT</th><th>Tổng cộng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody id="invoiceBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== THU CHI ======================== -->
+    <div class="page" id="page-transactions">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('trans','all',this)">Tất cả</button>
+        <button class="tab-btn" onclick="switchTab('trans','thu',this)">Thu tiền</button>
+        <button class="tab-btn" onclick="switchTab('trans','chi',this)">Chi tiền</button>
+      </div>
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+        <div class="kpi-card">
+          <div class="kpi-top"><div class="kpi-icon" style="background:#f0fdf4">📥</div></div>
+          <div><div class="kpi-value" style="color:var(--success)">845.200.000 đ</div><div class="kpi-label">Tổng thu tháng 12</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><div class="kpi-icon" style="background:#fff7ed">📤</div></div>
+          <div><div class="kpi-value" style="color:var(--danger)">312.700.000 đ</div><div class="kpi-label">Tổng chi tháng 12</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><div class="kpi-icon" style="background:#eff6ff">💰</div></div>
+          <div><div class="kpi-value" style="color:var(--primary)">532.500.000 đ</div><div class="kpi-label">Số dư ròng</div></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box"><input type="text" placeholder="Tìm giao dịch..."></div>
+        <select class="form-control" style="width:160px">
+          <option>Tháng 12/2026</option>
+          <option>Tháng 11/2026</option>
+          <option>Tháng 10/2026</option>
+        </select>
+        <button class="btn btn-outline" onclick="exportTransactions()">📥 Xuất Excel</button>
+        <button class="btn btn-primary" onclick="openModal('transModal')">+ Thêm giao dịch</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ngày</th><th>Mã GD</th><th>Diễn giải</th><th>Danh mục</th><th>Thu</th><th>Chi</th><th>Số dư</th><th>TK ngân hàng</th></tr></thead>
+            <tbody id="transBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== CÔNG NỢ ======================== -->
+    <div class="page" id="page-debts">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('debt','receivable',this)">Phải thu</button>
+        <button class="tab-btn" onclick="switchTab('debt','payable',this)">Phải trả</button>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+        <div class="kpi-card">
+          <div class="kpi-top"><div class="kpi-icon" style="background:#f0fdf4">📋</div></div>
+          <div><div class="kpi-value" style="color:var(--success)">245.500.000 đ</div><div class="kpi-label">Tổng phải thu</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><div class="kpi-icon" style="background:#fff7ed">📌</div></div>
+          <div><div class="kpi-value" style="color:var(--danger)">78.200.000 đ</div><div class="kpi-label">Phải thu quá hạn</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><div class="kpi-icon" style="background:#fdf4ff">🏢</div></div>
+          <div><div class="kpi-value">12</div><div class="kpi-label">Số khách hàng nợ</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Danh sách công nợ phải thu</div>
+          <button class="btn btn-outline btn-sm" onclick="exportTable('debtTable')">📥 Xuất Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table id="debtTable">
+            <thead><tr><th>Khách hàng</th><th>MST</th><th>Nợ đầu kỳ</th><th>Phát sinh</th><th>Đã thanh toán</th><th>Còn lại</th><th>Hạn thanh toán</th><th>Tình trạng</th></tr></thead>
+            <tbody id="debtBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== BÁO CÁO ======================== -->
+    <div class="page" id="page-reports">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('rpt','pl',this)">Lãi lỗ</button>
+        <button class="tab-btn" onclick="switchTab('rpt','balance',this)">Bảng cân đối</button>
+        <button class="tab-btn" onclick="switchTab('rpt','cashflow',this)">Lưu chuyển tiền tệ</button>
+      </div>
+
+      <div class="tab-content active" id="rpt-pl">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Báo cáo kết quả kinh doanh</div>
+              <select class="form-control" style="width:150px;padding:5px 10px;font-size:12px">
+                <option>Quý 4/2026</option><option>Quý 3/2026</option><option>Năm 2026</option>
+              </select>
+            </div>
+            <div class="card-body">
+              <div class="stat-row"><span>Doanh thu thuần</span><b style="color:var(--success)">2.450.600.000 đ</b></div>
+              <div class="stat-row"><span>Giá vốn hàng bán</span><b style="color:var(--danger)">-1.102.300.000 đ</b></div>
+              <div class="stat-row"><span style="font-weight:600">Lợi nhuận gộp</span><b>1.348.300.000 đ</b></div>
+              <div class="stat-row"><span>Chi phí bán hàng</span><b style="color:var(--danger)">-124.500.000 đ</b></div>
+              <div class="stat-row"><span>Chi phí quản lý</span><b style="color:var(--danger)">-98.200.000 đ</b></div>
+              <div class="stat-row"><span>Chi phí lãi vay</span><b style="color:var(--danger)">-15.000.000 đ</b></div>
+              <div class="stat-row"><span style="font-weight:700;color:var(--primary)">LN trước thuế</span><b style="color:var(--primary)">1.110.600.000 đ</b></div>
+              <div class="stat-row"><span>Thuế TNDN (20%)</span><b style="color:var(--danger)">-222.120.000 đ</b></div>
+              <div class="stat-row" style="border-bottom:none"><span style="font-weight:700;font-size:15px">LN sau thuế</span><b style="font-size:16px;color:var(--success)">888.480.000 đ</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Xu hướng lợi nhuận</div></div>
+            <div class="card-body">
+              <div class="chart-wrap"><canvas id="profitChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="rpt-balance">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Bảng cân đối kế toán – 31/12/2026</div></div>
+          <div class="card-body">
+            <div class="grid-2">
+              <div>
+                <h4 style="color:var(--primary);margin-bottom:12px;font-size:13px">TÀI SẢN</h4>
+                <div class="stat-row"><span>Tiền mặt & Tiền gửi NH</span><b>1.245.000.000 đ</b></div>
+                <div class="stat-row"><span>Phải thu khách hàng</span><b>245.500.000 đ</b></div>
+                <div class="stat-row"><span>Hàng tồn kho</span><b>380.200.000 đ</b></div>
+                <div class="stat-row"><span>Tài sản cố định</span><b>2.100.000.000 đ</b></div>
+                <div class="stat-row" style="border-top:2px solid var(--border)"><span style="font-weight:700">Tổng tài sản</span><b style="font-weight:700;color:var(--primary)">3.970.700.000 đ</b></div>
+              </div>
+              <div>
+                <h4 style="color:var(--success);margin-bottom:12px;font-size:13px">NGUỒN VỐN</h4>
+                <div class="stat-row"><span>Vay ngắn hạn</span><b>500.000.000 đ</b></div>
+                <div class="stat-row"><span>Phải trả nhà cung cấp</span><b>234.200.000 đ</b></div>
+                <div class="stat-row"><span>Vốn điều lệ</span><b>2.000.000.000 đ</b></div>
+                <div class="stat-row"><span>Lợi nhuận chưa phân phối</span><b>1.236.500.000 đ</b></div>
+                <div class="stat-row" style="border-top:2px solid var(--border)"><span style="font-weight:700">Tổng nguồn vốn</span><b style="font-weight:700;color:var(--success)">3.970.700.000 đ</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="rpt-cashflow">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Lưu chuyển tiền tệ – Quý 4/2026</div></div>
+          <div class="card-body">
+            <h4 style="font-size:13px;margin-bottom:8px">I. Từ hoạt động kinh doanh</h4>
+            <div class="stat-row"><span>Thu tiền bán hàng</span><b style="color:var(--success)">+2.450.600.000 đ</b></div>
+            <div class="stat-row"><span>Chi tiền mua hàng</span><b style="color:var(--danger)">-1.102.300.000 đ</b></div>
+            <div class="stat-row"><span>Chi phí hoạt động</span><b style="color:var(--danger)">-222.700.000 đ</b></div>
+            <div class="stat-row" style="margin-bottom:16px"><span style="font-weight:600">Dòng tiền thuần kinh doanh</span><b>+1.125.600.000 đ</b></div>
+            <h4 style="font-size:13px;margin-bottom:8px">II. Từ hoạt động đầu tư</h4>
+            <div class="stat-row"><span>Mua tài sản cố định</span><b style="color:var(--danger)">-150.000.000 đ</b></div>
+            <div class="stat-row" style="margin-bottom:16px"><span style="font-weight:600">Dòng tiền thuần đầu tư</span><b style="color:var(--danger)">-150.000.000 đ</b></div>
+            <h4 style="font-size:13px;margin-bottom:8px">III. Từ hoạt động tài chính</h4>
+            <div class="stat-row"><span>Trả nợ vay</span><b style="color:var(--danger)">-100.000.000 đ</b></div>
+            <div class="stat-row" style="margin-bottom:16px"><span style="font-weight:600">Dòng tiền thuần tài chính</span><b style="color:var(--danger)">-100.000.000 đ</b></div>
+            <div class="stat-row" style="border-top:2px solid var(--border)"><span style="font-weight:700;font-size:14px">Tăng/(Giảm) tiền thuần</span><b style="font-weight:700;font-size:14px;color:var(--primary)">+875.600.000 đ</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== NHÂN VIÊN ======================== -->
+    <div class="page" id="page-employees">
+      <div class="toolbar">
+        <div class="search-box"><input type="text" id="empSearch" placeholder="Tìm nhân viên..." oninput="filterEmployees()"></div>
+        <select class="form-control" style="width:150px" id="empDeptFilter" onchange="filterEmployees()">
+          <option value="">Tất cả phòng ban</option>
+          <option>Kế toán</option><option>Nhân sự</option><option>Kinh doanh</option><option>IT</option><option>Vận hành</option>
+        </select>
+        <select class="form-control" style="width:140px" id="empStatusFilter" onchange="filterEmployees()">
+          <option value="">Tất cả trạng thái</option>
+          <option>Đang làm</option><option>Thử việc</option><option>Nghỉ việc</option>
+        </select>
+        <button class="btn btn-outline" onclick="exportEmployees()">📥 Xuất Excel</button>
+        <button class="btn btn-primary" onclick="openModal('employeeModal')">+ Thêm nhân viên</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nhân viên</th><th>Mã NV</th><th>Chức vụ</th><th>Phòng ban</th><th>Email</th><th>SĐT</th><th>Ngày vào</th><th>Lương cơ bản</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody id="empBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== CHẤM CÔNG ======================== -->
+    <div class="page" id="page-attendance">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+        <div class="month-nav">
+          <button onclick="changeMonth(-1)">‹</button>
+          <div class="month-label" id="attMonthLabel">Tháng 12/2026</div>
+          <button onclick="changeMonth(1)">›</button>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:12px"><span style="display:inline-block;width:12px;height:12px;background:#dcfce7;border-radius:50%;margin-right:4px"></span>Có mặt</span>
+          <span style="font-size:12px"><span style="display:inline-block;width:12px;height:12px;background:#fee2e2;border-radius:50%;margin-right:4px"></span>Vắng</span>
+          <span style="font-size:12px"><span style="display:inline-block;width:12px;height:12px;background:#fef3c7;border-radius:50%;margin-right:4px"></span>Nghỉ phép</span>
+          <select class="form-control" style="width:180px" id="attEmpSelect" onchange="renderAttendance()">
+            <option value="all">Tất cả nhân viên</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Lịch chấm công</div></div>
+          <div class="card-body">
+            <div class="att-grid" id="attGrid"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Thống kê chấm công</div></div>
+          <div class="card-body">
+            <div style="margin-bottom:16px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px">Ngày có mặt</span><b style="color:var(--success)">20/22</b></div>
+              <div class="progress"><div class="progress-bar" style="width:91%;background:var(--success)"></div></div>
+            </div>
+            <div style="margin-bottom:16px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px">Ngày vắng</span><b style="color:var(--danger)">1/22</b></div>
+              <div class="progress"><div class="progress-bar" style="width:4.5%;background:var(--danger)"></div></div>
+            </div>
+            <div style="margin-bottom:16px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px">Ngày nghỉ phép</span><b style="color:var(--warning)">1/22</b></div>
+              <div class="progress"><div class="progress-bar" style="width:4.5%;background:var(--warning)"></div></div>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+            <div class="stat-row"><span>Giờ làm thực tế</span><b>176h / 176h</b></div>
+            <div class="stat-row"><span>Tăng ca</span><b style="color:var(--success)">+8h</b></div>
+            <div class="stat-row" style="border-bottom:none"><span>Đi trễ</span><b style="color:var(--warning)">2 lần</b></div>
+            <div style="margin-top:16px">
+              <div class="chart-wrap" style="height:160px"><canvas id="attChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== BẢNG LƯƠNG ======================== -->
+    <div class="page" id="page-payroll">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);flex:1;gap:12px;margin:0">
+          <div class="kpi-card" style="padding:14px">
+            <div style="font-size:11px;color:var(--text-secondary)">Tổng lương chi T12</div>
+            <div style="font-size:18px;font-weight:700;color:var(--primary);margin-top:4px">345.800.000 đ</div>
+          </div>
+          <div class="kpi-card" style="padding:14px">
+            <div style="font-size:11px;color:var(--text-secondary)">Số nhân viên được trả</div>
+            <div style="font-size:18px;font-weight:700;margin-top:4px">24</div>
+          </div>
+          <div class="kpi-card" style="padding:14px">
+            <div style="font-size:11px;color:var(--text-secondary)">Lương bình quân</div>
+            <div style="font-size:18px;font-weight:700;margin-top:4px">14.408.333 đ</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0">
+          <select class="form-control" style="width:150px">
+            <option>Tháng 12/2026</option><option>Tháng 11/2026</option>
+          </select>
+          <button class="btn btn-success" onclick="alert('Đang xử lý tính lương...')">⚡ Tính lương</button>
+          <button class="btn btn-outline" onclick="exportTable('payrollTable')">📥 Xuất Excel</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table id="payrollTable">
+            <thead><tr><th>Nhân viên</th><th>Phòng ban</th><th>Lương cơ bản</th><th>Phụ cấp</th><th>Thưởng</th><th>BHXH (NV)</th><th>Thuế TNCN</th><th>Thực nhận</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody id="payrollBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== NGHỈ PHÉP ======================== -->
+    <div class="page" id="page-leaves">
+      <div class="toolbar">
+        <div class="search-box"><input type="text" placeholder="Tìm đơn nghỉ phép..."></div>
+        <select class="form-control" style="width:160px">
+          <option>Tất cả trạng thái</option>
+          <option>Chờ duyệt</option><option>Đã duyệt</option><option>Từ chối</option>
+        </select>
+        <button class="btn btn-outline" onclick="exportLeaves()">📥 Xuất Excel</button>
+        <button class="btn btn-primary" onclick="openModal('leaveModal')">+ Tạo đơn nghỉ phép</button>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+        <div class="kpi-card"><div style="font-size:11px;color:var(--text-secondary)">Tổng ngày phép năm</div><div style="font-size:22px;font-weight:700;margin-top:8px">12</div></div>
+        <div class="kpi-card"><div style="font-size:11px;color:var(--text-secondary)">Đã sử dụng</div><div style="font-size:22px;font-weight:700;color:var(--warning);margin-top:8px">7</div></div>
+        <div class="kpi-card"><div style="font-size:11px;color:var(--text-secondary)">Còn lại</div><div style="font-size:22px;font-weight:700;color:var(--success);margin-top:8px">5</div></div>
+        <div class="kpi-card"><div style="font-size:11px;color:var(--text-secondary)">Đang chờ duyệt</div><div style="font-size:22px;font-weight:700;color:var(--primary);margin-top:8px">2</div></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nhân viên</th><th>Loại nghỉ</th><th>Từ ngày</th><th>Đến ngày</th><th>Số ngày</th><th>Lý do</th><th>Người duyệt</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="leaveBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== CÀI ĐẶT ======================== -->
+    <div class="page" id="page-settings">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Thông tin công ty</div></div>
+          <div class="card-body">
+            <div class="form-group"><label class="form-label">Tên công ty</label><input class="form-control" value="Công ty TNHH PMA" id="s_company"></div>
+            <div class="form-group"><label class="form-label">Mã số thuế</label><input class="form-control" value="0123456789" id="s_tax"></div>
+            <div class="form-group"><label class="form-label">Địa chỉ</label><input class="form-control" value="123 Nguyễn Huệ, Q.1, TP.HCM" id="s_addr"></div>
+            <div class="form-group"><label class="form-label">Email</label><input class="form-control" value="contact@pma.vn" id="s_email"></div>
+            <div class="form-group"><label class="form-label">Điện thoại</label><input class="form-control" value="028 3800 0000" id="s_phone"></div>
+            <div class="form-group"><label class="form-label">Người đại diện</label><input class="form-control" value="Nguyễn Văn Giám Đốc" id="s_rep"></div>
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Lưu thông tin</button>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><div class="card-title">Cài đặt kế toán</div></div>
+            <div class="card-body">
+              <div class="form-group"><label class="form-label">Kỳ kế toán</label>
+                <select class="form-control"><option>01/01 – 31/12 (Năm dương lịch)</option></select></div>
+              <div class="form-group"><label class="form-label">Tiền tệ</label>
+                <select class="form-control"><option>VND – Đồng Việt Nam</option><option>USD – Đô la Mỹ</option></select></div>
+              <div class="form-group"><label class="form-label">Thuế VAT mặc định</label>
+                <select class="form-control"><option>10%</option><option>8%</option><option>5%</option><option>0%</option></select></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Cài đặt nhân sự</div></div>
+            <div class="card-body">
+              <div class="form-group"><label class="form-label">Số ngày phép năm</label><input class="form-control" type="number" value="12"></div>
+              <div class="form-group"><label class="form-label">Giờ làm việc/ngày</label><input class="form-control" type="number" value="8"></div>
+              <div class="form-group"><label class="form-label">Giờ bắt đầu làm việc</label><input class="form-control" type="time" value="08:00"></div>
+              <div class="form-group"><label class="form-label">Giờ kết thúc</label><input class="form-control" type="time" value="17:30"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ======================== MODALS ======================== -->
+
+<!-- Invoice Modal -->
+<div class="modal-overlay" id="invoiceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🧾 Tạo hóa đơn mới</div>
+      <button class="modal-close" onclick="closeModal('invoiceModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Số hóa đơn</label><input class="form-control" id="f_invNum" value="INV-0049"></div>
+        <div class="form-group"><label class="form-label">Ngày hóa đơn</label><input class="form-control" type="date" id="f_invDate" value="2026-12-17"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Khách hàng</label><input class="form-control" id="f_invCust" placeholder="Tên khách hàng / công ty"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Mã số thuế KH</label><input class="form-control" id="f_invTax" placeholder="MST khách hàng"></div>
+        <div class="form-group"><label class="form-label">Hạn thanh toán</label><input class="form-control" type="date" id="f_invDue"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Giá trị (chưa VAT)</label><input class="form-control" type="number" id="f_invAmt" placeholder="0" oninput="calcVAT()"></div>
+        <div class="form-group"><label class="form-label">VAT (%)</label>
+          <select class="form-control" id="f_invVat" onchange="calcVAT()"><option>10</option><option>8</option><option>5</option><option>0</option></select></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tổng cộng (có VAT)</label>
+        <input class="form-control" id="f_invTotal" readonly style="background:#f8fafc;font-weight:600;color:var(--primary)">
+      </div>
+      <div class="form-group"><label class="form-label">Diễn giải / Nội dung</label><textarea class="form-control" id="f_invDesc" rows="2" placeholder="Thanh toán cho dịch vụ..."></textarea></div>
+      <div class="form-group"><label class="form-label">Trạng thái</label>
+        <select class="form-control" id="f_invStatus">
+          <option>Nháp</option><option>Chờ thanh toán</option><option>Đã thu</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('invoiceModal')">Hủy</button>
+      <button class="btn btn-primary" onclick="addInvoice()">💾 Tạo hóa đơn</button>
+    </div>
+  </div>
+</div>
+
+<!-- Transaction Modal -->
+<div class="modal-overlay" id="transModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">💳 Thêm giao dịch</div>
+      <button class="modal-close" onclick="closeModal('transModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Loại giao dịch</label>
+          <select class="form-control" id="f_transType">
+            <option value="thu">Thu tiền</option><option value="chi">Chi tiền</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Ngày</label><input class="form-control" type="date" id="f_transDate" value="2026-12-17"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Diễn giải</label><input class="form-control" id="f_transDesc" placeholder="Nội dung giao dịch..."></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Số tiền (đ)</label><input class="form-control" type="number" id="f_transAmt" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Danh mục</label>
+          <select class="form-control" id="f_transCat">
+            <option>Doanh thu dịch vụ</option><option>Thu hồi công nợ</option>
+            <option>Chi lương</option><option>Chi phí thuê văn phòng</option>
+            <option>Chi phí điện nước</option><option>Chi phí marketing</option>
+            <option>Mua hàng hóa</option><option>Khác</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Tài khoản ngân hàng</label>
+        <select class="form-control" id="f_transBank">
+          <option>Vietcombank – 1234567890</option><option>VietinBank – 0987654321</option><option>Tiền mặt</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('transModal')">Hủy</button>
+      <button class="btn btn-primary" onclick="addTransaction()">💾 Lưu giao dịch</button>
+    </div>
+  </div>
+</div>
+
+<!-- Employee Modal -->
+<div class="modal-overlay" id="employeeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👤 Thêm nhân viên mới</div>
+      <button class="modal-close" onclick="closeModal('employeeModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Họ và tên *</label><input class="form-control" id="f_empName" placeholder="Nguyễn Văn A"></div>
+        <div class="form-group"><label class="form-label">Mã nhân viên</label><input class="form-control" id="f_empCode" placeholder="PMA-025"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email</label><input class="form-control" id="f_empEmail" placeholder="nva@pma.vn" type="email"></div>
+        <div class="form-group"><label class="form-label">Số điện thoại</label><input class="form-control" id="f_empPhone" placeholder="0909 000 000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Chức vụ</label><input class="form-control" id="f_empRole" placeholder="Nhân viên kế toán"></div>
+        <div class="form-group"><label class="form-label">Phòng ban</label>
+          <select class="form-control" id="f_empDept">
+            <option>Kế toán</option><option>Nhân sự</option><option>Kinh doanh</option><option>IT</option><option>Vận hành</option><option>Ban giám đốc</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Ngày bắt đầu</label><input class="form-control" type="date" id="f_empStart" value="2026-12-17"></div>
+        <div class="form-group"><label class="form-label">Lương cơ bản (đ)</label><input class="form-control" type="number" id="f_empSalary" placeholder="10000000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">CMND/CCCD</label><input class="form-control" id="f_empId" placeholder="012345678910"></div>
+        <div class="form-group"><label class="form-label">Trạng thái</label>
+          <select class="form-control" id="f_empStatus"><option>Thử việc</option><option>Đang làm</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('employeeModal')">Hủy</button>
+      <button class="btn btn-primary" onclick="addEmployee()">💾 Lưu nhân viên</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Modal -->
+<div class="modal-overlay" id="leaveModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🌴 Tạo đơn nghỉ phép</div>
+      <button class="modal-close" onclick="closeModal('leaveModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nhân viên</label>
+        <select class="form-control" id="f_leaveEmp"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Loại nghỉ phép</label>
+          <select class="form-control" id="f_leaveType">
+            <option>Nghỉ phép năm</option><option>Nghỉ ốm</option><option>Nghỉ thai sản</option><option>Nghỉ việc riêng</option><option>Nghỉ không lương</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Người duyệt</label><input class="form-control" id="f_leaveApprover" value="Nguyễn Văn A (KT Trưởng)"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Từ ngày</label><input class="form-control" type="date" id="f_leaveFrom" value="2026-12-20" oninput="calcLeaveDays()"></div>
+        <div class="form-group"><label class="form-label">Đến ngày</label><input class="form-control" type="date" id="f_leaveTo" value="2026-12-22" oninput="calcLeaveDays()"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Số ngày nghỉ</label>
+        <input class="form-control" id="f_leaveDays" readonly style="background:#f8fafc;font-weight:600">
+      </div>
+      <div class="form-group"><label class="form-label">Lý do</label><textarea class="form-control" id="f_leaveReason" rows="3" placeholder="Lý do nghỉ phép..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('leaveModal')">Hủy</button>
+      <button class="btn btn-primary" onclick="addLeave()">📋 Gửi đơn</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ======================== DATA ========================
+const colors = ['#3b82f6','#8b5cf6','#f59e0b','#10b981','#ef4444','#06b6d4','#f97316','#84cc16'];
+const fmtMoney = n => Number(n).toLocaleString('vi-VN') + ' đ';
+const fmtDate = d => { if(!d) return ''; const p = d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+
+let invoices = [
+  {num:'INV-0048',date:'2026-12-15',cust:'Cty ABC',tax:'0100100100',amt:45000000,vat:10,status:'Đã thu',desc:'Dịch vụ tư vấn kế toán'},
+  {num:'INV-0047',date:'2026-12-10',cust:'Cty XYZ',tax:'0200200200',amt:28500000,vat:10,status:'Chờ thanh toán',desc:'Phần mềm quản lý'},
+  {num:'INV-0046',date:'2026-12-05',cust:'Cty DEF',tax:'0300300300',amt:72000000,vat:10,status:'Đã thu',desc:'Dịch vụ nhân sự'},
+  {num:'INV-0045',date:'2026-11-30',cust:'Cty GHI',tax:'0400400400',amt:15300000,vat:8,status:'Quá hạn',desc:'Dịch vụ IT'},
+  {num:'INV-0044',date:'2026-11-25',cust:'Cty JKL',tax:'0500500500',amt:38000000,vat:10,status:'Đã thu',desc:'Phần mềm ERP'},
+];
+
+let transactions = [
+  {date:'2026-12-15',code:'TH-0098',desc:'Thu tiền KH Cty ABC',cat:'Doanh thu dịch vụ',thu:49500000,chi:0,bank:'Vietcombank'},
+  {date:'2026-12-14',code:'CH-0067',desc:'Chi phí thuê văn phòng T12',cat:'Chi phí thuê văn phòng',thu:0,chi:35000000,bank:'Vietcombank'},
+  {date:'2026-12-10',code:'CH-0066',desc:'Chi lương T11',cat:'Chi lương',thu:0,chi:345800000,bank:'VietinBank'},
+  {date:'2026-12-08',code:'TH-0097',desc:'Thu tiền KH Cty DEF',cat:'Doanh thu dịch vụ',thu:79200000,chi:0,bank:'Vietcombank'},
+  {date:'2026-12-01',code:'CH-0065',desc:'Chi phí điện nước',cat:'Chi phí điện nước',thu:0,chi:4500000,bank:'Tiền mặt'},
+  {date:'2026-11-28',code:'TH-0096',desc:'Thu tiền KH Cty JKL',cat:'Doanh thu dịch vụ',thu:41800000,chi:0,bank:'Vietcombank'},
+];
+
+let employees = [
+  {name:'Nguyễn Văn A',code:'PMA-001',role:'Kế toán trưởng',dept:'Kế toán',email:'nva@pma.vn',phone:'0901 000 001',start:'2020-03-01',salary:22000000,status:'Đang làm'},
+  {name:'Trần Thị B',code:'PMA-002',role:'Nhân sự',dept:'Nhân sự',email:'ttb@pma.vn',phone:'0901 000 002',start:'2021-06-15',salary:15000000,status:'Đang làm'},
+  {name:'Lê Hoàng C',code:'PMA-003',role:'Kinh doanh',dept:'Kinh doanh',email:'lhc@pma.vn',phone:'0901 000 003',start:'2022-01-10',salary:18000000,status:'Nghỉ phép'},
+  {name:'Phạm Đức D',code:'PMA-004',role:'Lập trình viên',dept:'IT',email:'pdd@pma.vn',phone:'0901 000 004',start:'2023-07-01',salary:20000000,status:'Đang làm'},
+  {name:'Ngô Thị E',code:'PMA-005',role:'Kế toán',dept:'Kế toán',email:'nte@pma.vn',phone:'0901 000 005',start:'2024-02-01',salary:12000000,status:'Thử việc'},
+  {name:'Hoàng Văn F',code:'PMA-006',role:'Marketing',dept:'Kinh doanh',email:'hvf@pma.vn',phone:'0901 000 006',start:'2024-09-01',salary:14000000,status:'Đang làm'},
+];
+
+let debts = [
+  {cust:'Cty ABC',tax:'0100100100',start:30000000,arise:49500000,paid:49500000,due:'2026-12-20'},
+  {cust:'Cty XYZ',tax:'0200200200',start:0,arise:31350000,paid:0,due:'2026-12-25'},
+  {cust:'Cty DEF',tax:'0300300300',start:50000000,arise:0,paid:50000000,due:'2026-12-15'},
+  {cust:'Cty GHI',tax:'0400400400',start:15000000,arise:16524000,paid:0,due:'2026-11-30'},
+];
+
+let leaves = [
+  {emp:'Lê Hoàng C',type:'Nghỉ phép năm',from:'2026-12-16',to:'2026-12-18',days:3,reason:'Việc gia đình',approver:'Nguyễn Văn A',status:'Đã duyệt'},
+  {emp:'Ngô Thị E',type:'Nghỉ ốm',from:'2026-12-20',to:'2026-12-21',days:2,reason:'Khám sức khỏe',approver:'Trần Thị B',status:'Chờ duyệt'},
+  {emp:'Hoàng Văn F',type:'Nghỉ việc riêng',from:'2026-12-25',to:'2026-12-25',days:1,reason:'Lý do cá nhân',approver:'Nguyễn Văn A',status:'Chờ duyệt'},
+];
+
+// ======================== NAVIGATION ========================
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if(el) el.classList.add('active');
+  const titles = {dashboard:'Dashboard',invoices:'Hóa đơn',transactions:'Thu chi',debts:'Công nợ',reports:'Báo cáo tài chính',employees:'Quản lý nhân viên',attendance:'Chấm công',payroll:'Bảng lương',leaves:'Nghỉ phép',settings:'Cài đặt hệ thống'};
+  document.getElementById('pageTitle').textContent = titles[id] || id;
+  const actionMap = {invoices:'+ Tạo hóa đơn',transactions:'+ Thêm giao dịch',employees:'+ Thêm nhân viên',leaves:'+ Tạo đơn nghỉ phép'};
+  const btn = document.getElementById('topbarAction');
+  btn.textContent = actionMap[id] || '+ Thêm mới';
+  btn.style.display = actionMap[id] ? '' : 'none';
+  window._currentPage = id;
+  if(id === 'attendance') renderAttendance();
+  closeSidebar();
+}
+function topbarActionFn() {
+  const map = {invoices:'invoiceModal',transactions:'transModal',employees:'employeeModal',leaves:'leaveModal'};
+  const m = map[window._currentPage];
+  if(m) openModal(m);
+}
+
+// ======================== MODAL ========================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if(id === 'leaveModal') populateLeaveEmpSelect();
+  if(id === 'invoiceModal') calcVAT();
+  if(id === 'leaveModal') calcLeaveDays();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ======================== INVOICE ========================
+function renderInvoices(data) {
+  const tbody = document.getElementById('invoiceBody');
+  tbody.innerHTML = data.map(inv => {
+    const total = inv.amt * (1 + inv.vat/100);
+    const sc = {Đã thu:'badge-success','Chờ thanh toán':'badge-warning','Quá hạn':'badge-danger',Nháp:'badge-gray'}[inv.status]||'badge-gray';
+    return `<tr>
+      <td><b>#${inv.num}</b></td>
+      <td>${fmtDate(inv.date)}</td>
+      <td>${inv.cust}</td>
+      <td style="font-size:11px;color:var(--text-secondary)">${inv.tax||'-'}</td>
+      <td>${fmtMoney(inv.amt)}</td>
+      <td>${inv.vat}%</td>
+      <td><b>${fmtMoney(total)}</b></td>
+      <td><span class="badge ${sc}">${inv.status}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="alert('Xem: ${inv.num}')">👁</button></td>
+    </tr>`;
+  }).join('');
+}
+function filterInvoices() {
+  const q = document.getElementById('invoiceSearch').value.toLowerCase();
+  const st = document.getElementById('invoiceStatusFilter').value;
+  renderInvoices(invoices.filter(i => (!q || i.num.toLowerCase().includes(q) || i.cust.toLowerCase().includes(q)) && (!st || i.status === st)));
+}
+function addInvoice() {
+  const num = document.getElementById('f_invNum').value;
+  const cust = document.getElementById('f_invCust').value;
+  if(!cust) { alert('Vui lòng nhập tên khách hàng'); return; }
+  invoices.unshift({num,date:document.getElementById('f_invDate').value,cust,tax:document.getElementById('f_invTax').value,amt:+document.getElementById('f_invAmt').value,vat:+document.getElementById('f_invVat').value,status:document.getElementById('f_invStatus').value,desc:document.getElementById('f_invDesc').value});
+  renderInvoices(invoices);
+  closeModal('invoiceModal');
+  document.getElementById('f_invNum').value = 'INV-' + String(+num.split('-')[1]+1).padStart(4,'0');
+  document.getElementById('f_invCust').value='';document.getElementById('f_invAmt').value='';document.getElementById('f_invDesc').value='';
+}
+function calcVAT() {
+  const amt = +document.getElementById('f_invAmt').value||0;
+  const vat = +document.getElementById('f_invVat').value||0;
+  document.getElementById('f_invTotal').value = fmtMoney(amt*(1+vat/100));
+}
+
+// ======================== TRANSACTIONS ========================
+function renderTransactions() {
+  let bal = 1000000000;
+  const tbody = document.getElementById('transBody');
+  tbody.innerHTML = transactions.map(t => {
+    const isT = t.thu > 0;
+    bal += t.thu - t.chi;
+    return `<tr>
+      <td>${fmtDate(t.date)}</td>
+      <td><b>${t.code}</b></td>
+      <td>${t.desc}</td>
+      <td><span class="badge badge-info">${t.cat}</span></td>
+      <td style="color:var(--success);font-weight:500">${t.thu ? '+'+fmtMoney(t.thu) : ''}</td>
+      <td style="color:var(--danger);font-weight:500">${t.chi ? '-'+fmtMoney(t.chi) : ''}</td>
+      <td><b>${fmtMoney(bal)}</b></td>
+      <td style="font-size:12px;color:var(--text-secondary)">${t.bank}</td>
+    </tr>`;
+  }).join('');
+}
+function addTransaction() {
+  const type = document.getElementById('f_transType').value;
+  const amt = +document.getElementById('f_transAmt').value||0;
+  const n = transactions.length+1;
+  const code = type === 'thu' ? `TH-${String(n+98).padStart(4,'0')}` : `CH-${String(n+66).padStart(4,'0')}`;
+  transactions.unshift({date:document.getElementById('f_transDate').value,code,desc:document.getElementById('f_transDesc').value||'Giao dịch mới',cat:document.getElementById('f_transCat').value,thu:type==='thu'?amt:0,chi:type==='chi'?amt:0,bank:document.getElementById('f_transBank').value});
+  renderTransactions();
+  closeModal('transModal');
+}
+
+// ======================== DEBTS ========================
+function renderDebts() {
+  document.getElementById('debtBody').innerHTML = debts.map(d => {
+    const rem = d.start + d.arise - d.paid;
+    const today = new Date('2026-12-17');
+    const due = new Date(d.due);
+    const st = rem <= 0 ? 'badge-success' : due < today ? 'badge-danger' : 'badge-warning';
+    const stLabel = rem <= 0 ? 'Đã thanh toán' : due < today ? 'Quá hạn' : 'Còn hạn';
+    return `<tr>
+      <td><b>${d.cust}</b></td>
+      <td style="font-size:11px;color:var(--text-secondary)">${d.tax}</td>
+      <td>${fmtMoney(d.start)}</td>
+      <td style="color:var(--primary)">${fmtMoney(d.arise)}</td>
+      <td style="color:var(--success)">${fmtMoney(d.paid)}</td>
+      <td><b>${fmtMoney(rem)}</b></td>
+      <td>${fmtDate(d.due)}</td>
+      <td><span class="badge ${st}">${stLabel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ======================== EMPLOYEES ========================
+function renderEmployees(data) {
+  const sc = {Đang làm:'badge-success',Thử việc:'badge-info','Nghỉ phép':'badge-warning','Nghỉ việc':'badge-danger'};
+  document.getElementById('empBody').innerHTML = data.map((e,i) => `<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">
+      <div class="avatar" style="background:${colors[i%colors.length]}">${e.name.split(' ').slice(-2).map(w=>w[0]).join('')}</div>
+      <div><div style="font-weight:500;font-size:13px">${e.name}</div><div style="font-size:11px;color:var(--text-secondary)">${e.email}</div></div>
+    </div></td>
+    <td><b>${e.code}</b></td>
+    <td>${e.role}</td>
+    <td><span class="badge badge-info">${e.dept}</span></td>
+    <td style="font-size:12px">${e.email}</td>
+    <td style="font-size:12px">${e.phone}</td>
+    <td>${fmtDate(e.start)}</td>
+    <td><b>${fmtMoney(e.salary)}</b></td>
+    <td><span class="badge ${sc[e.status]||'badge-gray'}">${e.status}</span></td>
+    <td><button class="btn btn-outline btn-sm" onclick="alert('Hồ sơ: '+${JSON.stringify(e.name)})">📄</button></td>
+  </tr>`).join('');
+  updateAttEmpSelect(data);
+}
+function filterEmployees() {
+  const q = document.getElementById('empSearch').value.toLowerCase();
+  const dept = document.getElementById('empDeptFilter').value;
+  const st = document.getElementById('empStatusFilter').value;
+  renderEmployees(employees.filter(e => (!q || e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)) && (!dept || e.dept === dept) && (!st || e.status === st)));
+}
+function addEmployee() {
+  const name = document.getElementById('f_empName').value.trim();
+  if(!name) { alert('Vui lòng nhập họ tên nhân viên'); return; }
+  employees.push({name,code:document.getElementById('f_empCode').value||`PMA-${String(employees.length+1).padStart(3,'0')}`,role:document.getElementById('f_empRole').value,dept:document.getElementById('f_empDept').value,email:document.getElementById('f_empEmail').value,phone:document.getElementById('f_empPhone').value,start:document.getElementById('f_empStart').value,salary:+document.getElementById('f_empSalary').value||10000000,status:document.getElementById('f_empStatus').value});
+  renderEmployees(employees);
+  closeModal('employeeModal');
+  ['f_empName','f_empCode','f_empEmail','f_empPhone','f_empRole','f_empId'].forEach(id => document.getElementById(id).value='');
+}
+function updateAttEmpSelect(data) {
+  const sel = document.getElementById('attEmpSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="all">Tất cả nhân viên</option>' + data.map(e => `<option value="${e.name}">${e.name}</option>`).join('');
+  sel.value = cur;
+}
+
+// ======================== PAYROLL ========================
+function renderPayroll() {
+  document.getElementById('payrollBody').innerHTML = employees.map(e => {
+    const allowance = Math.round(e.salary * 0.1);
+    const bonus = e.status === 'Đang làm' ? 2000000 : 0;
+    const bhxh = Math.round(e.salary * 0.105);
+    const taxable = e.salary + allowance + bonus - bhxh - 11000000;
+    const tax = taxable > 0 ? Math.round(taxable * 0.1) : 0;
+    const net = e.salary + allowance + bonus - bhxh - tax;
+    return `<tr>
+      <td><b>${e.name}</b></td>
+      <td><span class="badge badge-info">${e.dept}</span></td>
+      <td>${fmtMoney(e.salary)}</td>
+      <td>${fmtMoney(allowance)}</td>
+      <td style="color:var(--success)">${fmtMoney(bonus)}</td>
+      <td style="color:var(--danger)">-${fmtMoney(bhxh)}</td>
+      <td style="color:var(--danger)">-${fmtMoney(tax)}</td>
+      <td><b style="color:var(--primary)">${fmtMoney(net)}</b></td>
+      <td><span class="badge badge-success">Đã chi</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="alert('Phiếu lương '+${JSON.stringify(e.name)})">🖨️</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ======================== ATTENDANCE ========================
+let attMonth = 11, attYear = 2026;
+function changeMonth(d) { attMonth += d; if(attMonth > 11){attMonth=0;attYear++;}if(attMonth<0){attMonth=11;attYear--;} renderAttendance(); }
+function renderAttendance() {
+  const days = new Date(attYear,attMonth+1,0).getDate();
+  const firstDay = new Date(attYear,attMonth,1).getDay();
+  const label = `Tháng ${attMonth+1}/${attYear}`;
+  document.getElementById('attMonthLabel').textContent = label;
+  const dayNames = ['CN','T2','T3','T4','T5','T6','T7'];
+  let html = dayNames.map(d => `<div class="att-day"><div class="att-day-name">${d}</div></div>`).join('');
+  for(let i=0;i<firstDay;i++) html += `<div class="att-day"><button class="att-cell empty-day"></button></div>`;
+  for(let d=1;d<=days;d++) {
+    const dow = new Date(attYear,attMonth,d).getDay();
+    const isWE = dow===0||dow===6;
+    const today = attYear===2026&&attMonth===11&&d===17;
+    let cls = isWE ? 'weekend' : (d<17 ? (Math.random()<0.95?'present':'absent') : (d===16?'leave':''));
+    if(today) cls += ' today';
+    html += `<div class="att-day"><button class="att-cell ${cls}" title="${d}/${attMonth+1}/${attYear}">${d}</button></div>`;
+  }
+  document.getElementById('attGrid').innerHTML = html;
+}
+
+// ======================== LEAVES ========================
+function populateLeaveEmpSelect() {
+  document.getElementById('f_leaveEmp').innerHTML = employees.map(e=>`<option>${e.name}</option>`).join('');
+}
+function calcLeaveDays() {
+  const f = new Date(document.getElementById('f_leaveFrom').value);
+  const t = new Date(document.getElementById('f_leaveTo').value);
+  const diff = Math.max(0,Math.round((t-f)/(1000*60*60*24))+1);
+  document.getElementById('f_leaveDays').value = diff + ' ngày';
+}
+function renderLeaves() {
+  const sc = {'Đã duyệt':'badge-success','Chờ duyệt':'badge-warning','Từ chối':'badge-danger'};
+  document.getElementById('leaveBody').innerHTML = leaves.map((l,i) => `<tr>
+    <td><b>${l.emp}</b></td>
+    <td>${l.type}</td>
+    <td>${fmtDate(l.from)}</td>
+    <td>${fmtDate(l.to)}</td>
+    <td><b>${l.days}</b></td>
+    <td style="font-size:12px">${l.reason}</td>
+    <td style="font-size:12px">${l.approver}</td>
+    <td><span class="badge ${sc[l.status]||'badge-gray'}">${l.status}</span></td>
+    <td style="display:flex;gap:4px">
+      ${l.status==='Chờ duyệt'?`<button class="btn btn-success btn-sm" onclick="approveLeave(${i},true)">✓ Duyệt</button><button class="btn btn-danger btn-sm" onclick="approveLeave(${i},false)">✗</button>`:''}
+    </td>
+  </tr>`).join('');
+}
+function addLeave() {
+  const emp = document.getElementById('f_leaveEmp').value;
+  const from = document.getElementById('f_leaveFrom').value;
+  const to = document.getElementById('f_leaveTo').value;
+  const days = Math.max(1,Math.round((new Date(to)-new Date(from))/(1000*60*60*24))+1);
+  leaves.unshift({emp,type:document.getElementById('f_leaveType').value,from,to,days,reason:document.getElementById('f_leaveReason').value,approver:document.getElementById('f_leaveApprover').value,status:'Chờ duyệt'});
+  renderLeaves();
+  closeModal('leaveModal');
+}
+function approveLeave(i,approved) { leaves[i].status = approved?'Đã duyệt':'Từ chối'; renderLeaves(); }
+
+// ======================== TABS ========================
+function switchTab(prefix, id, btn) {
+  const container = btn.closest('.page');
+  container.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  container.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  const el = document.getElementById(prefix+'-'+id);
+  if(el) el.classList.add('active');
+}
+
+// ======================== SETTINGS ========================
+function saveSettings() { alert('✅ Thông tin công ty đã được lưu thành công!'); }
+
+// ======================== EXPORT EXCEL (SheetJS) ========================
+function exportToExcel(rows, columns, filename, sheetName) {
+  if(typeof XLSX === 'undefined') { alert('Thư viện SheetJS chưa tải. Vui lòng kiểm tra kết nối mạng.'); return; }
+  const data = rows.map(r => {
+    const obj = {};
+    columns.forEach(c => { obj[c.header] = c.value(r); });
+    return obj;
+  });
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws['!cols'] = columns.map(c => ({ wch: c.width || 18 }));
+  // Style header row bold
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for(let C = range.s.c; C <= range.e.c; C++) {
+    const cell = ws[XLSX.utils.encode_cell({r:0,c:C})];
+    if(cell) cell.s = {font:{bold:true}};
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, filename);
+}
+
+function exportInvoices() {
+  exportToExcel(invoices, [
+    {header:'Số HĐ',         value:r=>r.num,                      width:12},
+    {header:'Ngày HĐ',       value:r=>fmtDate(r.date),            width:12},
+    {header:'Khách hàng',    value:r=>r.cust,                     width:28},
+    {header:'MST',           value:r=>r.tax,                      width:14},
+    {header:'Giá trị (đ)',   value:r=>r.amt,                      width:16},
+    {header:'VAT (%)',        value:r=>r.vat,                      width:10},
+    {header:'Tổng cộng (đ)', value:r=>Math.round(r.amt*(1+r.vat/100)), width:16},
+    {header:'Trạng thái',    value:r=>r.status,                   width:16},
+    {header:'Diễn giải',     value:r=>r.desc,                     width:35},
+  ], 'PMA_HoaDon.xlsx', 'Hóa đơn');
+}
+
+function exportTransactions() {
+  let bal = 1000000000;
+  const rows = transactions.map(t => { bal += t.thu - t.chi; return {...t, bal}; });
+  exportToExcel(rows, [
+    {header:'Ngày',          value:r=>fmtDate(r.date),  width:12},
+    {header:'Mã GD',         value:r=>r.code,            width:12},
+    {header:'Diễn giải',     value:r=>r.desc,            width:38},
+    {header:'Danh mục',      value:r=>r.cat,             width:24},
+    {header:'Thu (đ)',        value:r=>r.thu||'',         width:16},
+    {header:'Chi (đ)',        value:r=>r.chi||'',         width:16},
+    {header:'Số dư (đ)',      value:r=>r.bal,             width:16},
+    {header:'Tài khoản NH',  value:r=>r.bank,            width:24},
+  ], 'PMA_ThuChi.xlsx', 'Thu chi');
+}
+
+function exportDebts() {
+  exportToExcel(debts, [
+    {header:'Khách hàng',         value:r=>r.cust,                        width:28},
+    {header:'MST',                value:r=>r.tax,                         width:14},
+    {header:'Nợ đầu kỳ (đ)',      value:r=>r.start,                       width:16},
+    {header:'Phát sinh (đ)',       value:r=>r.arise,                       width:16},
+    {header:'Đã thanh toán (đ)',   value:r=>r.paid,                        width:18},
+    {header:'Còn lại (đ)',         value:r=>r.start+r.arise-r.paid,        width:16},
+    {header:'Hạn thanh toán',     value:r=>fmtDate(r.due),                width:14},
+  ], 'PMA_CongNo.xlsx', 'Công nợ');
+}
+
+function exportEmployees() {
+  exportToExcel(employees, [
+    {header:'Họ và tên',          value:r=>r.name,          width:24},
+    {header:'Mã NV',              value:r=>r.code,          width:10},
+    {header:'Chức vụ',            value:r=>r.role,          width:24},
+    {header:'Phòng ban',          value:r=>r.dept,          width:14},
+    {header:'Email',              value:r=>r.email,         width:26},
+    {header:'Số điện thoại',      value:r=>r.phone,         width:14},
+    {header:'Ngày bắt đầu',       value:r=>fmtDate(r.start),width:12},
+    {header:'Lương cơ bản (đ)',   value:r=>r.salary,        width:16},
+    {header:'Trạng thái',         value:r=>r.status,        width:12},
+  ], 'PMA_NhanVien.xlsx', 'Nhân viên');
+}
+
+function exportPayroll() {
+  const rows = employees.map(e => {
+    const allowance = Math.round(e.salary * 0.1);
+    const bonus = e.status === 'Đang làm' ? 2000000 : 0;
+    const bhxh = Math.round(e.salary * 0.105);
+    const taxable = e.salary + allowance + bonus - bhxh - 11000000;
+    const tax = taxable > 0 ? Math.round(taxable * 0.1) : 0;
+    const net = e.salary + allowance + bonus - bhxh - tax;
+    return {name:e.name, dept:e.dept, salary:e.salary, allowance, bonus, bhxh, tax, net};
+  });
+  exportToExcel(rows, [
+    {header:'Nhân viên',           value:r=>r.name,       width:24},
+    {header:'Phòng ban',           value:r=>r.dept,       width:14},
+    {header:'Lương cơ bản (đ)',    value:r=>r.salary,     width:16},
+    {header:'Phụ cấp (đ)',         value:r=>r.allowance,  width:14},
+    {header:'Thưởng (đ)',          value:r=>r.bonus,      width:14},
+    {header:'BHXH NV (đ)',         value:r=>r.bhxh,       width:14},
+    {header:'Thuế TNCN (đ)',       value:r=>r.tax,        width:14},
+    {header:'Thực nhận (đ)',       value:r=>r.net,        width:16},
+  ], 'PMA_BangLuong_T12_2026.xlsx', 'Bảng lương T12');
+}
+
+function exportLeaves() {
+  exportToExcel(leaves, [
+    {header:'Nhân viên',    value:r=>r.emp,          width:22},
+    {header:'Loại nghỉ',   value:r=>r.type,          width:20},
+    {header:'Từ ngày',     value:r=>fmtDate(r.from), width:12},
+    {header:'Đến ngày',    value:r=>fmtDate(r.to),   width:12},
+    {header:'Số ngày',     value:r=>r.days,          width:10},
+    {header:'Lý do',       value:r=>r.reason,        width:32},
+    {header:'Người duyệt', value:r=>r.approver,      width:22},
+    {header:'Trạng thái',  value:r=>r.status,        width:14},
+  ], 'PMA_NghiPhep.xlsx', 'Nghỉ phép');
+}
+
+function exportTable(id) {
+  const map = {payrollTable: exportPayroll, debtTable: exportDebts};
+  if(map[id]) map[id](); else alert('Không tìm thấy dữ liệu để xuất.');
+}
+
+// ======================== SIDEBAR ========================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// ======================== CHARTS ========================
+function initCharts() {
+  // Revenue chart
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: ['T7','T8','T9','T10','T11','T12'],
+      datasets: [
+        {label:'Doanh thu',data:[720,680,810,750,890,845],backgroundColor:'rgba(30,111,232,0.8)',borderRadius:4},
+        {label:'Chi phí',data:[280,260,320,290,350,313],backgroundColor:'rgba(239,68,68,0.6)',borderRadius:4}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:11},boxWidth:12}}},scales:{y:{ticks:{callback:v=>v+'M',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
+  });
+  // Expense donut
+  new Chart(document.getElementById('expenseChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Lương','Thuê VP','Hàng hóa','Marketing','Khác'],
+      datasets:[{data:[58,11,16,8,7],backgroundColor:['#1e6fe8','#8b5cf6','#f59e0b','#10b981','#ef4444'],borderWidth:0}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12,padding:8}}},cutout:'65%'}
+  });
+  // Profit chart
+  new Chart(document.getElementById('profitChart'), {
+    type: 'line',
+    data: {
+      labels: ['T7','T8','T9','T10','T11','T12'],
+      datasets:[{label:'Lợi nhuận (triệu đ)',data:[440,420,490,460,540,533],borderColor:'#1e6fe8',backgroundColor:'rgba(30,111,232,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#1e6fe8'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11},boxWidth:12}}},scales:{y:{ticks:{callback:v=>v+'M',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
+  });
+  // Attendance donut
+  new Chart(document.getElementById('attChart'), {
+    type: 'doughnut',
+    data: {
+      labels:['Có mặt','Vắng','Nghỉ phép','Cuối tuần'],
+      datasets:[{data:[20,1,1,8],backgroundColor:['#10b981','#ef4444','#f59e0b','#cbd5e1'],borderWidth:0}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},boxWidth:10,padding:6}}},cutout:'60%'}
+  });
+}
+
+// ======================== INIT ========================
+document.addEventListener('DOMContentLoaded', () => {
+  renderInvoices(invoices);
+  renderTransactions();
+  renderDebts();
+  renderEmployees(employees);
+  renderPayroll();
+  renderLeaves();
+  renderAttendance();
+  calcVAT();
+  calcLeaveDays();
+  initCharts();
+  document.getElementById('topbarAction').style.display = 'none';
+  window._currentPage = 'dashboard';
+});
+</script>
+</body>
+</html>
