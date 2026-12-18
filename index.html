@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PMA - Phần mềm Kế toán & HCNS</title>
-<meta name="claude:search" content="Phần mềm quản lý kế toán và hành chính nhân sự cho công ty PMA. Bao gồm hóa đơn, thu chi, bảng lương, chấm công, nhân viên, báo cáo tài chính. Ứng dụng web tiếng Việt cho doanh nghiệp vừa và nhỏ.">
+<meta name="claude:search" content="Phần mềm quản lý kế toán và hành chính nhân sự cho công ty PMA. Bao gồm hóa đơn, thu chi, bảng lương, chấm công, nhân viên, báo cáo tài chính. Hệ thống phân quyền đăng nhập với 3 vai trò: Admin, Kế toán, HCNS.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -33,6 +33,58 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-primary); display: flex; min-height: 100vh; overflow-x: hidden; }
 
+  /* LOGIN SCREEN */
+  .login-overlay {
+    position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+    z-index: 1000; display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.4s, visibility 0.4s;
+  }
+  .login-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .login-box {
+    background: #fff; border-radius: 20px; padding: 40px; width: 420px; max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .login-logo { text-align: center; margin-bottom: 28px; }
+  .login-logo .logo-icon-lg {
+    width: 64px; height: 64px; background: var(--primary); border-radius: 16px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 32px;
+    margin-bottom: 12px;
+  }
+  .login-logo h1 { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+  .login-logo p { font-size: 13px; color: var(--text-secondary); }
+  .login-box .form-group { margin-bottom: 18px; }
+  .login-box .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+  .login-box .form-control {
+    width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 14px; font-family: inherit; transition: border-color 0.15s; outline: none; background: #fff;
+  }
+  .login-box .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,111,232,0.1); }
+  .login-btn {
+    width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none;
+    border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s; font-family: inherit;
+  }
+  .login-btn:hover { background: var(--primary-dark); }
+  .login-error {
+    background: #fee2e2; color: #dc2626; padding: 10px 14px; border-radius: 8px;
+    font-size: 13px; margin-bottom: 16px; display: none; text-align: center;
+  }
+  .login-error.show { display: block; }
+  .login-accounts {
+    margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);
+  }
+  .login-accounts-title { font-size: 12px; color: var(--text-secondary); text-align: center; margin-bottom: 12px; font-weight: 500; }
+  .account-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .account-chip {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--border); background: #f8fafc;
+    transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+  }
+  .account-chip:hover { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .account-chip .chip-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
   /* SIDEBAR */
   .sidebar {
     width: 256px; min-width: 256px; background: var(--sidebar-bg); color: var(--sidebar-text);
@@ -59,6 +111,8 @@
   .nav-item:hover { background: rgba(255,255,255,0.06); color: #e2e8f0; }
   .nav-item.active { background: var(--primary); color: #fff; }
   .nav-item .icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+  .nav-item.nav-hidden { display: none; }
+  .nav-section.nav-hidden { display: none; }
   .sidebar-footer {
     padding: 16px; border-top: 1px solid rgba(255,255,255,0.08);
     display: flex; align-items: center; gap: 10px;
@@ -70,6 +124,21 @@
   .user-info { flex: 1; min-width: 0; }
   .user-name { font-size: 13px; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .user-role { font-size: 11px; color: var(--sidebar-text); }
+  .logout-btn {
+    background: none; border: none; color: var(--sidebar-text); cursor: pointer;
+    font-size: 16px; padding: 4px; border-radius: 6px; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logout-btn:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+
+  /* ROLE BADGE */
+  .role-badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px;
+    border-radius: 20px; font-size: 10px; font-weight: 600; letter-spacing: 0.03em;
+  }
+  .role-admin { background: rgba(139,92,246,0.15); color: #a78bfa; }
+  .role-ketoan { background: rgba(14,165,233,0.15); color: #38bdf8; }
+  .role-hcns { background: rgba(16,185,129,0.15); color: #34d399; }
 
   /* MAIN CONTENT */
   .main { margin-left: 256px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
@@ -234,6 +303,14 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
 
+  /* ACCESS DENIED */
+  .access-denied {
+    text-align: center; padding: 60px 20px;
+  }
+  .access-denied .denied-icon { font-size: 56px; margin-bottom: 16px; }
+  .access-denied h3 { font-size: 18px; margin-bottom: 8px; color: var(--text-primary); }
+  .access-denied p { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; }
+
   /* RESPONSIVE */
   @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 800px) {
@@ -258,6 +335,41 @@
 </head>
 <body>
 
+<!-- ======================== LOGIN SCREEN ======================== -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon-lg">💼</div>
+      <h1>PMA</h1>
+      <p>Phần mềm Kế toán & Hành chính Nhân sự</p>
+    </div>
+    <div class="login-error" id="loginError">Tên đăng nhập hoặc mật khẩu không đúng!</div>
+    <div class="form-group">
+      <label class="form-label">Tên đăng nhập</label>
+      <input class="form-control" id="loginUsername" placeholder="Nhập tên đăng nhập" autocomplete="username" onkeydown="if(event.key==='Enter')login()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mật khẩu</label>
+      <input class="form-control" id="loginPassword" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    </div>
+    <button class="login-btn" onclick="login()">Đăng nhập</button>
+    <div class="login-accounts">
+      <div class="login-accounts-title">Tài khoản mẫu (nhấn để điền nhanh)</div>
+      <div class="account-chips">
+        <div class="account-chip" onclick="fillLogin('admin','admin123')">
+          <span class="chip-dot" style="background:#8b5cf6"></span> Admin
+        </div>
+        <div class="account-chip" onclick="fillLogin('ketoan','ketoan123')">
+          <span class="chip-dot" style="background:#0ea5e9"></span> Kế toán
+        </div>
+        <div class="account-chip" onclick="fillLogin('hcns','hcns123')">
+          <span class="chip-dot" style="background:#10b981"></span> HCNS
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- SIDEBAR OVERLAY (mobile) -->
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
@@ -270,51 +382,52 @@
       <div class="logo-sub">Kế toán & HCNS</div>
     </div>
   </div>
-  <div class="sidebar-nav">
-    <div class="nav-section">Tổng quan</div>
-    <div class="nav-item active" onclick="showPage('dashboard', this)">
+  <div class="sidebar-nav" id="sidebarNav">
+    <div class="nav-section" data-section="overview">Tổng quan</div>
+    <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard', this)">
       <span class="icon">📊</span> Dashboard
     </div>
 
-    <div class="nav-section" style="margin-top:8px">Kế toán</div>
-    <div class="nav-item" onclick="showPage('invoices', this)">
+    <div class="nav-section" data-section="ketoan" style="margin-top:8px">Kế toán</div>
+    <div class="nav-item" data-page="invoices" onclick="showPage('invoices', this)">
       <span class="icon">🧾</span> Hóa đơn
     </div>
-    <div class="nav-item" onclick="showPage('transactions', this)">
+    <div class="nav-item" data-page="transactions" onclick="showPage('transactions', this)">
       <span class="icon">💳</span> Thu chi
     </div>
-    <div class="nav-item" onclick="showPage('debts', this)">
+    <div class="nav-item" data-page="debts" onclick="showPage('debts', this)">
       <span class="icon">🔄</span> Công nợ
     </div>
-    <div class="nav-item" onclick="showPage('reports', this)">
+    <div class="nav-item" data-page="reports" onclick="showPage('reports', this)">
       <span class="icon">📈</span> Báo cáo
     </div>
 
-    <div class="nav-section" style="margin-top:8px">Hành chính nhân sự</div>
-    <div class="nav-item" onclick="showPage('employees', this)">
+    <div class="nav-section" data-section="hcns" style="margin-top:8px">Hành chính nhân sự</div>
+    <div class="nav-item" data-page="employees" onclick="showPage('employees', this)">
       <span class="icon">👥</span> Nhân viên
     </div>
-    <div class="nav-item" onclick="showPage('attendance', this)">
+    <div class="nav-item" data-page="attendance" onclick="showPage('attendance', this)">
       <span class="icon">🗓️</span> Chấm công
     </div>
-    <div class="nav-item" onclick="showPage('payroll', this)">
+    <div class="nav-item" data-page="payroll" onclick="showPage('payroll', this)">
       <span class="icon">💰</span> Bảng lương
     </div>
-    <div class="nav-item" onclick="showPage('leaves', this)">
+    <div class="nav-item" data-page="leaves" onclick="showPage('leaves', this)">
       <span class="icon">🌴</span> Nghỉ phép
     </div>
 
-    <div class="nav-section" style="margin-top:8px">Hệ thống</div>
-    <div class="nav-item" onclick="showPage('settings', this)">
+    <div class="nav-section" data-section="system" style="margin-top:8px">Hệ thống</div>
+    <div class="nav-item" data-page="settings" onclick="showPage('settings', this)">
       <span class="icon">⚙️</span> Cài đặt
     </div>
   </div>
-  <div class="sidebar-footer">
-    <div class="user-avatar">AD</div>
+  <div class="sidebar-footer" id="sidebarFooter">
+    <div class="user-avatar" id="userAvatarSidebar">AD</div>
     <div class="user-info">
-      <div class="user-name">Admin PMA</div>
-      <div class="user-role">Quản trị viên</div>
+      <div class="user-name" id="userNameSidebar">Admin PMA</div>
+      <div class="user-role" id="userRoleSidebar">Quản trị viên</div>
     </div>
+    <button class="logout-btn" onclick="logout()" title="Đăng xuất">⏻</button>
   </div>
 </nav>
 
@@ -325,6 +438,7 @@
     <button class="hamburger" onclick="toggleSidebar()">☰</button>
     <div class="topbar-title" id="pageTitle">Dashboard</div>
     <div class="topbar-actions">
+      <span id="topbarRoleBadge"></span>
       <span style="font-size:12px;color:var(--text-secondary)">Tháng 12/2026</span>
       <button class="btn btn-primary" id="topbarAction" onclick="topbarActionFn()">+ Thêm mới</button>
     </div>
@@ -335,8 +449,8 @@
 
     <!-- ======================== DASHBOARD ======================== -->
     <div class="page active" id="page-dashboard">
-      <div class="kpi-grid">
-        <div class="kpi-card">
+      <div class="kpi-grid" id="dashKpiGrid">
+        <div class="kpi-card" data-kpi="revenue">
           <div class="kpi-top">
             <div class="kpi-icon" style="background:#eff6ff"><span>💵</span></div>
             <span class="kpi-badge badge-up">↑ 12.4%</span>
@@ -346,7 +460,7 @@
             <div class="kpi-label">Doanh thu tháng</div>
           </div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card" data-kpi="expense">
           <div class="kpi-top">
             <div class="kpi-icon" style="background:#fef3c7"><span>📤</span></div>
             <span class="kpi-badge badge-down">↑ 5.1%</span>
@@ -356,7 +470,7 @@
             <div class="kpi-label">Chi phí tháng</div>
           </div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card" data-kpi="profit">
           <div class="kpi-top">
             <div class="kpi-icon" style="background:#f0fdf4"><span>📊</span></div>
             <span class="kpi-badge badge-up">↑ 18.2%</span>
@@ -366,20 +480,20 @@
             <div class="kpi-label">Lợi nhuận tháng</div>
           </div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card" data-kpi="employees">
           <div class="kpi-top">
             <div class="kpi-icon" style="background:#fdf4ff"><span>👥</span></div>
             <span class="kpi-badge badge-up">+2 mới</span>
           </div>
           <div>
-            <div class="kpi-value">24</div>
+            <div class="kpi-value" id="kpiTotalEmp">24</div>
             <div class="kpi-label">Tổng nhân viên</div>
           </div>
         </div>
       </div>
 
-      <div class="grid-2" style="margin-bottom:16px">
-        <div class="card">
+      <div class="grid-2" style="margin-bottom:16px" id="dashCharts">
+        <div class="card" data-chart="revenue">
           <div class="card-header">
             <div class="card-title">Doanh thu & Chi phí 6 tháng</div>
             <span style="font-size:12px;color:var(--text-secondary)">Jul – Dec 2026</span>
@@ -388,7 +502,7 @@
             <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
           </div>
         </div>
-        <div class="card">
+        <div class="card" data-chart="expense">
           <div class="card-header">
             <div class="card-title">Cơ cấu chi phí</div>
             <span style="font-size:12px;color:var(--text-secondary)">Tháng 12</span>
@@ -399,11 +513,11 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
+      <div class="grid-2" id="dashTables">
+        <div class="card" data-table="invoices">
           <div class="card-header">
             <div class="card-title">Hóa đơn gần đây</div>
-            <button class="btn btn-outline btn-sm" onclick="showPage('invoices', document.querySelector('[onclick*=invoices]'))">Xem tất cả</button>
+            <button class="btn btn-outline btn-sm" onclick="showPage('invoices', document.querySelector('[data-page=invoices]'))">Xem tất cả</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -417,10 +531,10 @@
             </table>
           </div>
         </div>
-        <div class="card">
+        <div class="card" data-table="employees">
           <div class="card-header">
             <div class="card-title">Nhân sự nổi bật</div>
-            <button class="btn btn-outline btn-sm" onclick="showPage('employees', document.querySelector('[onclick*=employees]'))">Xem tất cả</button>
+            <button class="btn btn-outline btn-sm" onclick="showPage('employees', document.querySelector('[data-page=employees]'))">Xem tất cả</button>
           </div>
           <div class="card-body" style="padding:0">
             <div style="padding:4px 0">
@@ -812,7 +926,7 @@
                 <select class="form-control"><option>10%</option><option>8%</option><option>5%</option><option>0%</option></select></div>
             </div>
           </div>
-          <div class="card">
+          <div class="card" style="margin-bottom:16px">
             <div class="card-header"><div class="card-title">Cài đặt nhân sự</div></div>
             <div class="card-body">
               <div class="form-group"><label class="form-label">Số ngày phép năm</label><input class="form-control" type="number" value="12"></div>
@@ -821,7 +935,21 @@
               <div class="form-group"><label class="form-label">Giờ kết thúc</label><input class="form-control" type="time" value="17:30"></div>
             </div>
           </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Quản lý tài khoản</div></div>
+            <div class="card-body" id="accountManagement"></div>
+          </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ======================== ACCESS DENIED ======================== -->
+    <div class="page" id="page-access-denied">
+      <div class="access-denied">
+        <div class="denied-icon">🔒</div>
+        <h3>Không có quyền truy cập</h3>
+        <p>Tài khoản của bạn không có quyền truy cập trang này.<br>Vui lòng liên hệ quản trị viên để được cấp quyền.</p>
+        <button class="btn btn-primary" onclick="showPage('dashboard', document.querySelector('[data-page=dashboard]'))">← Về Dashboard</button>
       </div>
     </div>
 
@@ -989,10 +1117,187 @@
 </div>
 
 <script>
+// ======================== AUTH & ROLES ========================
+const userAccounts = [
+  { username: 'admin', password: 'admin123', name: 'Admin PMA', role: 'admin', roleLabel: 'Quản trị viên', avatar: 'AD', color: '#8b5cf6' },
+  { username: 'ketoan', password: 'ketoan123', name: 'NV Kế toán', role: 'ketoan', roleLabel: 'Nhân viên Kế toán', avatar: 'KT', color: '#0ea5e9' },
+  { username: 'hcns', password: 'hcns123', name: 'NV Hành chính NS', role: 'hcns', roleLabel: 'Nhân viên HCNS', avatar: 'NS', color: '#10b981' },
+];
+
+const rolePermissions = {
+  admin: {
+    pages: ['dashboard','invoices','transactions','debts','reports','employees','attendance','payroll','leaves','settings'],
+    sections: ['overview','ketoan','hcns','system'],
+    dashKpis: ['revenue','expense','profit','employees'],
+    dashCharts: ['revenue','expense'],
+    dashTables: ['invoices','employees'],
+  },
+  ketoan: {
+    pages: ['dashboard','invoices','transactions','debts','reports'],
+    sections: ['overview','ketoan'],
+    dashKpis: ['revenue','expense','profit'],
+    dashCharts: ['revenue','expense'],
+    dashTables: ['invoices'],
+  },
+  hcns: {
+    pages: ['dashboard','employees','attendance','payroll','leaves'],
+    sections: ['overview','hcns'],
+    dashKpis: ['employees'],
+    dashCharts: [],
+    dashTables: ['employees'],
+  }
+};
+
+let currentUser = null;
+
+function fillLogin(u, p) {
+  document.getElementById('loginUsername').value = u;
+  document.getElementById('loginPassword').value = p;
+  document.getElementById('loginError').classList.remove('show');
+}
+
+function login() {
+  const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+  const user = userAccounts.find(u => u.username === username && u.password === password);
+  if (!user) {
+    document.getElementById('loginError').classList.add('show');
+    return;
+  }
+  currentUser = user;
+  try { localStorage.setItem('pma_currentUser', JSON.stringify({ username: user.username })); } catch(e) {}
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginOverlay').classList.add('hidden');
+  applyRolePermissions();
+  initApp();
+}
+
+function logout() {
+  currentUser = null;
+  try { localStorage.removeItem('pma_currentUser'); } catch(e) {}
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-dashboard').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const dashNav = document.querySelector('[data-page=dashboard]');
+  if (dashNav) dashNav.classList.add('active');
+  document.getElementById('pageTitle').textContent = 'Dashboard';
+}
+
+function checkAuth() {
+  try {
+    const saved = localStorage.getItem('pma_currentUser');
+    if (saved) {
+      const data = JSON.parse(saved);
+      const user = userAccounts.find(u => u.username === data.username);
+      if (user) {
+        currentUser = user;
+        document.getElementById('loginOverlay').classList.add('hidden');
+        applyRolePermissions();
+        return true;
+      }
+    }
+  } catch(e) {}
+  return false;
+}
+
+function applyRolePermissions() {
+  if (!currentUser) return;
+  const perms = rolePermissions[currentUser.role];
+
+  // Update sidebar user info
+  document.getElementById('userAvatarSidebar').textContent = currentUser.avatar;
+  document.getElementById('userAvatarSidebar').style.background = currentUser.color;
+  document.getElementById('userNameSidebar').textContent = currentUser.name;
+  document.getElementById('userRoleSidebar').textContent = currentUser.roleLabel;
+
+  // Update topbar role badge
+  const badgeClass = { admin: 'role-admin', ketoan: 'role-ketoan', hcns: 'role-hcns' }[currentUser.role];
+  document.getElementById('topbarRoleBadge').innerHTML = '<span class="role-badge ' + badgeClass + '">' + currentUser.roleLabel + '</span>';
+
+  // Show/hide nav items
+  document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+    const page = item.getAttribute('data-page');
+    item.classList.toggle('nav-hidden', !perms.pages.includes(page));
+  });
+
+  // Show/hide nav sections
+  document.querySelectorAll('.nav-section[data-section]').forEach(section => {
+    const sName = section.getAttribute('data-section');
+    section.classList.toggle('nav-hidden', !perms.sections.includes(sName));
+  });
+
+  // Dashboard: show/hide KPI cards
+  document.querySelectorAll('#dashKpiGrid .kpi-card[data-kpi]').forEach(card => {
+    const kpi = card.getAttribute('data-kpi');
+    card.style.display = perms.dashKpis.includes(kpi) ? '' : 'none';
+  });
+  // Adjust KPI grid columns
+  const visibleKpis = perms.dashKpis.length;
+  document.getElementById('dashKpiGrid').style.gridTemplateColumns = 'repeat(' + Math.min(visibleKpis, 4) + ', 1fr)';
+
+  // Dashboard: show/hide charts
+  const chartsGrid = document.getElementById('dashCharts');
+  if (perms.dashCharts.length === 0) {
+    chartsGrid.style.display = 'none';
+  } else {
+    chartsGrid.style.display = '';
+    chartsGrid.querySelectorAll('.card[data-chart]').forEach(card => {
+      const chart = card.getAttribute('data-chart');
+      card.style.display = perms.dashCharts.includes(chart) ? '' : 'none';
+    });
+    if (perms.dashCharts.length === 1) {
+      chartsGrid.style.gridTemplateColumns = '1fr';
+    } else {
+      chartsGrid.style.gridTemplateColumns = '1fr 1fr';
+    }
+  }
+
+  // Dashboard: show/hide tables
+  const tablesGrid = document.getElementById('dashTables');
+  tablesGrid.querySelectorAll('.card[data-table]').forEach(card => {
+    const table = card.getAttribute('data-table');
+    card.style.display = perms.dashTables.includes(table) ? '' : 'none';
+  });
+  if (perms.dashTables.length === 1) {
+    tablesGrid.style.gridTemplateColumns = '1fr';
+  } else {
+    tablesGrid.style.gridTemplateColumns = '1fr 1fr';
+  }
+
+  // Settings: show account management for admin only
+  renderAccountManagement();
+}
+
+function hasAccess(pageId) {
+  if (!currentUser) return false;
+  return rolePermissions[currentUser.role].pages.includes(pageId);
+}
+
+function renderAccountManagement() {
+  const el = document.getElementById('accountManagement');
+  if (!el) return;
+  if (!currentUser || currentUser.role !== 'admin') {
+    el.innerHTML = '<p style="font-size:13px;color:var(--text-secondary)">Chỉ Admin mới có quyền quản lý tài khoản.</p>';
+    return;
+  }
+  el.innerHTML = '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Danh sách tài khoản hệ thống</div>' +
+    userAccounts.map(u => {
+      const bc = { admin: 'role-admin', ketoan: 'role-ketoan', hcns: 'role-hcns' }[u.role];
+      return '<div class="stat-row" style="padding:10px 0"><div style="display:flex;align-items:center;gap:10px">' +
+        '<div class="avatar" style="background:' + u.color + ';width:28px;height:28px;font-size:11px">' + u.avatar + '</div>' +
+        '<div><div style="font-size:13px;font-weight:500">' + u.name + '</div>' +
+        '<div style="font-size:11px;color:var(--text-secondary)">@' + u.username + '</div></div></div>' +
+        '<span class="role-badge ' + bc + '">' + u.roleLabel + '</span></div>';
+    }).join('');
+}
+
 // ======================== DATA ========================
 const colors = ['#3b82f6','#8b5cf6','#f59e0b','#10b981','#ef4444','#06b6d4','#f97316','#84cc16'];
 const fmtMoney = n => Number(n).toLocaleString('vi-VN') + ' đ';
-const fmtDate = d => { if(!d) return ''; const p = d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+const fmtDate = d => { if(!d) return ''; const p = d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
 
 let invoices = [
   {num:'INV-0048',date:'2026-12-15',cust:'Cty ABC',tax:'0100100100',amt:45000000,vat:10,status:'Đã thu',desc:'Dịch vụ tư vấn kế toán'},
@@ -1035,6 +1340,16 @@ let leaves = [
 
 // ======================== NAVIGATION ========================
 function showPage(id, el) {
+  if (id !== 'dashboard' && id !== 'access-denied' && !hasAccess(id)) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-access-denied').classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('pageTitle').textContent = 'Không có quyền truy cập';
+    document.getElementById('topbarAction').style.display = 'none';
+    closeSidebar();
+    return;
+  }
+
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + id).classList.add('active');
@@ -1071,20 +1386,19 @@ function renderInvoices(data) {
     const idx = invoices.indexOf(inv);
     const total = inv.amt * (1 + inv.vat/100);
     const sc = {'Đã thu':'badge-success','Chờ thanh toán':'badge-warning','Quá hạn':'badge-danger','Nháp':'badge-gray'}[inv.status]||'badge-gray';
-    return `<tr>
-      <td><b>#${inv.num}</b></td>
-      <td>${fmtDate(inv.date)}</td>
-      <td>${inv.cust}</td>
-      <td style="font-size:11px;color:var(--text-secondary)">${inv.tax||'-'}</td>
-      <td>${fmtMoney(inv.amt)}</td>
-      <td>${inv.vat}%</td>
-      <td><b>${fmtMoney(total)}</b></td>
-      <td><span class="badge ${sc}">${inv.status}</span></td>
-      <td><div style="display:flex;gap:4px">
-        <button class="btn btn-outline btn-sm" onclick="editInvoice(${idx})" title="Sửa">✏️</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteInvoice(${idx})" title="Xóa">🗑️</button>
-      </div></td>
-    </tr>`;
+    return '<tr>' +
+      '<td><b>#' + inv.num + '</b></td>' +
+      '<td>' + fmtDate(inv.date) + '</td>' +
+      '<td>' + inv.cust + '</td>' +
+      '<td style="font-size:11px;color:var(--text-secondary)">' + (inv.tax||'-') + '</td>' +
+      '<td>' + fmtMoney(inv.amt) + '</td>' +
+      '<td>' + inv.vat + '%</td>' +
+      '<td><b>' + fmtMoney(total) + '</b></td>' +
+      '<td><span class="badge ' + sc + '">' + inv.status + '</span></td>' +
+      '<td><div style="display:flex;gap:4px">' +
+        '<button class="btn btn-outline btn-sm" onclick="editInvoice(' + idx + ')" title="Sửa">✏️</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="deleteInvoice(' + idx + ')" title="Xóa">🗑️</button>' +
+      '</div></td></tr>';
   }).join('');
 }
 function filterInvoices() {
@@ -1096,7 +1410,7 @@ function addInvoice() {
   const num = document.getElementById('f_invNum').value;
   const cust = document.getElementById('f_invCust').value;
   if(!cust) { alert('Vui lòng nhập tên khách hàng'); return; }
-  const rec = {num,date:document.getElementById('f_invDate').value,cust,tax:document.getElementById('f_invTax').value,amt:+document.getElementById('f_invAmt').value,vat:+document.getElementById('f_invVat').value,status:document.getElementById('f_invStatus').value,desc:document.getElementById('f_invDesc').value};
+  const rec = {num:num,date:document.getElementById('f_invDate').value,cust:cust,tax:document.getElementById('f_invTax').value,amt:+document.getElementById('f_invAmt').value,vat:+document.getElementById('f_invVat').value,status:document.getElementById('f_invStatus').value,desc:document.getElementById('f_invDesc').value};
   if(_editInvIdx >= 0) { invoices[_editInvIdx] = rec; _editInvIdx = -1; }
   else { invoices.unshift(rec); document.getElementById('f_invNum').value = 'INV-' + String(+num.split('-')[1]+1).padStart(4,'0'); }
   saveData();
@@ -1115,19 +1429,18 @@ function calcVAT() {
 function renderTransactions() {
   let bal = 1000000000;
   const tbody = document.getElementById('transBody');
-  tbody.innerHTML = transactions.map((t,i) => {
+  tbody.innerHTML = transactions.map(function(t,i) {
     bal += t.thu - t.chi;
-    return `<tr>
-      <td>${fmtDate(t.date)}</td>
-      <td><b>${t.code}</b></td>
-      <td>${t.desc}</td>
-      <td><span class="badge badge-info">${t.cat}</span></td>
-      <td style="color:var(--success);font-weight:500">${t.thu ? '+'+fmtMoney(t.thu) : ''}</td>
-      <td style="color:var(--danger);font-weight:500">${t.chi ? '-'+fmtMoney(t.chi) : ''}</td>
-      <td><b>${fmtMoney(bal)}</b></td>
-      <td style="font-size:12px;color:var(--text-secondary)">${t.bank}</td>
-      <td><button class="btn btn-danger btn-sm" onclick="deleteTransaction(${i})" title="Xóa">🗑️</button></td>
-    </tr>`;
+    return '<tr>' +
+      '<td>' + fmtDate(t.date) + '</td>' +
+      '<td><b>' + t.code + '</b></td>' +
+      '<td>' + t.desc + '</td>' +
+      '<td><span class="badge badge-info">' + t.cat + '</span></td>' +
+      '<td style="color:var(--success);font-weight:500">' + (t.thu ? '+'+fmtMoney(t.thu) : '') + '</td>' +
+      '<td style="color:var(--danger);font-weight:500">' + (t.chi ? '-'+fmtMoney(t.chi) : '') + '</td>' +
+      '<td><b>' + fmtMoney(bal) + '</b></td>' +
+      '<td style="font-size:12px;color:var(--text-secondary)">' + t.bank + '</td>' +
+      '<td><button class="btn btn-danger btn-sm" onclick="deleteTransaction(' + i + ')" title="Xóa">🗑️</button></td></tr>';
   }).join('');
 }
 function addTransaction() {
@@ -1135,8 +1448,8 @@ function addTransaction() {
   const amt = +document.getElementById('f_transAmt').value||0;
   if(!amt) { alert('Vui lòng nhập số tiền'); return; }
   const n = transactions.length+1;
-  const code = type === 'thu' ? `TH-${String(n+98).padStart(4,'0')}` : `CH-${String(n+66).padStart(4,'0')}`;
-  transactions.unshift({date:document.getElementById('f_transDate').value,code,desc:document.getElementById('f_transDesc').value||'Giao dịch mới',cat:document.getElementById('f_transCat').value,thu:type==='thu'?amt:0,chi:type==='chi'?amt:0,bank:document.getElementById('f_transBank').value});
+  const code = type === 'thu' ? 'TH-'+String(n+98).padStart(4,'0') : 'CH-'+String(n+66).padStart(4,'0');
+  transactions.unshift({date:document.getElementById('f_transDate').value,code:code,desc:document.getElementById('f_transDesc').value||'Giao dịch mới',cat:document.getElementById('f_transCat').value,thu:type==='thu'?amt:0,chi:type==='chi'?amt:0,bank:document.getElementById('f_transBank').value});
   saveData();
   renderTransactions();
   closeModal('transModal');
@@ -1145,62 +1458,62 @@ function addTransaction() {
 
 // ======================== DEBTS ========================
 function renderDebts() {
-  document.getElementById('debtBody').innerHTML = debts.map(d => {
+  document.getElementById('debtBody').innerHTML = debts.map(function(d) {
     const rem = d.start + d.arise - d.paid;
     const today = new Date('2026-12-17');
     const due = new Date(d.due);
     const st = rem <= 0 ? 'badge-success' : due < today ? 'badge-danger' : 'badge-warning';
     const stLabel = rem <= 0 ? 'Đã thanh toán' : due < today ? 'Quá hạn' : 'Còn hạn';
-    return `<tr>
-      <td><b>${d.cust}</b></td>
-      <td style="font-size:11px;color:var(--text-secondary)">${d.tax}</td>
-      <td>${fmtMoney(d.start)}</td>
-      <td style="color:var(--primary)">${fmtMoney(d.arise)}</td>
-      <td style="color:var(--success)">${fmtMoney(d.paid)}</td>
-      <td><b>${fmtMoney(rem)}</b></td>
-      <td>${fmtDate(d.due)}</td>
-      <td><span class="badge ${st}">${stLabel}</span></td>
-      <td><div style="display:flex;gap:4px">
-        <button class="btn btn-outline btn-sm" onclick="editDebt(${debts.indexOf(d)})" title="Cập nhật">✏️</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteDebt(${debts.indexOf(d)})" title="Xóa">🗑️</button>
-      </div></td>
-    </tr>`;
+    return '<tr>' +
+      '<td><b>' + d.cust + '</b></td>' +
+      '<td style="font-size:11px;color:var(--text-secondary)">' + d.tax + '</td>' +
+      '<td>' + fmtMoney(d.start) + '</td>' +
+      '<td style="color:var(--primary)">' + fmtMoney(d.arise) + '</td>' +
+      '<td style="color:var(--success)">' + fmtMoney(d.paid) + '</td>' +
+      '<td><b>' + fmtMoney(rem) + '</b></td>' +
+      '<td>' + fmtDate(d.due) + '</td>' +
+      '<td><span class="badge ' + st + '">' + stLabel + '</span></td>' +
+      '<td><div style="display:flex;gap:4px">' +
+        '<button class="btn btn-outline btn-sm" onclick="editDebt(' + debts.indexOf(d) + ')" title="Cập nhật">✏️</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="deleteDebt(' + debts.indexOf(d) + ')" title="Xóa">🗑️</button>' +
+      '</div></td></tr>';
   }).join('');
 }
 
 // ======================== EMPLOYEES ========================
 function renderEmployees(data) {
   const sc = {'Đang làm':'badge-success','Thử việc':'badge-info','Nghỉ phép':'badge-warning','Nghỉ việc':'badge-danger'};
-  document.getElementById('empBody').innerHTML = data.map((e,i) => `<tr>
-    <td><div style="display:flex;align-items:center;gap:8px">
-      <div class="avatar" style="background:${colors[i%colors.length]}">${e.name.split(' ').slice(-2).map(w=>w[0]).join('')}</div>
-      <div><div style="font-weight:500;font-size:13px">${e.name}</div><div style="font-size:11px;color:var(--text-secondary)">${e.email}</div></div>
-    </div></td>
-    <td><b>${e.code}</b></td>
-    <td>${e.role}</td>
-    <td><span class="badge badge-info">${e.dept}</span></td>
-    <td style="font-size:12px">${e.email}</td>
-    <td style="font-size:12px">${e.phone}</td>
-    <td>${fmtDate(e.start)}</td>
-    <td><b>${fmtMoney(e.salary)}</b></td>
-    <td><span class="badge ${sc[e.status]||'badge-gray'}">${e.status}</span></td>
-    <td><div style="display:flex;gap:4px">
-      <button class="btn btn-outline btn-sm" onclick="editEmployee(${employees.indexOf(e)})" title="Sửa">✏️</button>
-      <button class="btn btn-danger btn-sm" onclick="deleteEmployee(${employees.indexOf(e)})" title="Xóa">🗑️</button>
-    </div></td>
-  </tr>`).join('');
+  document.getElementById('empBody').innerHTML = data.map(function(e,i) {
+    return '<tr>' +
+    '<td><div style="display:flex;align-items:center;gap:8px">' +
+      '<div class="avatar" style="background:' + colors[i%colors.length] + '">' + e.name.split(' ').slice(-2).map(function(w){return w[0]}).join('') + '</div>' +
+      '<div><div style="font-weight:500;font-size:13px">' + e.name + '</div><div style="font-size:11px;color:var(--text-secondary)">' + e.email + '</div></div>' +
+    '</div></td>' +
+    '<td><b>' + e.code + '</b></td>' +
+    '<td>' + e.role + '</td>' +
+    '<td><span class="badge badge-info">' + e.dept + '</span></td>' +
+    '<td style="font-size:12px">' + e.email + '</td>' +
+    '<td style="font-size:12px">' + e.phone + '</td>' +
+    '<td>' + fmtDate(e.start) + '</td>' +
+    '<td><b>' + fmtMoney(e.salary) + '</b></td>' +
+    '<td><span class="badge ' + (sc[e.status]||'badge-gray') + '">' + e.status + '</span></td>' +
+    '<td><div style="display:flex;gap:4px">' +
+      '<button class="btn btn-outline btn-sm" onclick="editEmployee(' + employees.indexOf(e) + ')" title="Sửa">✏️</button>' +
+      '<button class="btn btn-danger btn-sm" onclick="deleteEmployee(' + employees.indexOf(e) + ')" title="Xóa">🗑️</button>' +
+    '</div></td></tr>';
+  }).join('');
   updateAttEmpSelect(data);
 }
 function filterEmployees() {
   const q = document.getElementById('empSearch').value.toLowerCase();
   const dept = document.getElementById('empDeptFilter').value;
   const st = document.getElementById('empStatusFilter').value;
-  renderEmployees(employees.filter(e => (!q || e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)) && (!dept || e.dept === dept) && (!st || e.status === st)));
+  renderEmployees(employees.filter(function(e) { return (!q || e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)) && (!dept || e.dept === dept) && (!st || e.status === st); }));
 }
 function addEmployee() {
   const name = document.getElementById('f_empName').value.trim();
   if(!name) { alert('Vui lòng nhập họ tên nhân viên'); return; }
-  const rec = {name,code:document.getElementById('f_empCode').value||`PMA-${String(employees.length+1).padStart(3,'0')}`,role:document.getElementById('f_empRole').value,dept:document.getElementById('f_empDept').value,email:document.getElementById('f_empEmail').value,phone:document.getElementById('f_empPhone').value,start:document.getElementById('f_empStart').value,salary:+document.getElementById('f_empSalary').value||10000000,status:document.getElementById('f_empStatus').value};
+  const rec = {name:name,code:document.getElementById('f_empCode').value||('PMA-'+String(employees.length+1).padStart(3,'0')),role:document.getElementById('f_empRole').value,dept:document.getElementById('f_empDept').value,email:document.getElementById('f_empEmail').value,phone:document.getElementById('f_empPhone').value,start:document.getElementById('f_empStart').value,salary:+document.getElementById('f_empSalary').value||10000000,status:document.getElementById('f_empStatus').value};
   if(_editEmpIdx >= 0) { employees[_editEmpIdx] = rec; _editEmpIdx = -1; }
   else { employees.push(rec); }
   saveData();
@@ -1208,36 +1521,35 @@ function addEmployee() {
   renderPayroll();
   closeModal('employeeModal');
   document.querySelector('#employeeModal .modal-title').textContent = '👤 Thêm nhân viên mới';
-  ['f_empName','f_empCode','f_empEmail','f_empPhone','f_empRole','f_empId'].forEach(id => document.getElementById(id).value='');
+  ['f_empName','f_empCode','f_empEmail','f_empPhone','f_empRole','f_empId'].forEach(function(id) { document.getElementById(id).value=''; });
 }
 function updateAttEmpSelect(data) {
   const sel = document.getElementById('attEmpSelect');
   const cur = sel.value;
-  sel.innerHTML = '<option value="all">Tất cả nhân viên</option>' + data.map(e => `<option value="${e.name}">${e.name}</option>`).join('');
+  sel.innerHTML = '<option value="all">Tất cả nhân viên</option>' + data.map(function(e) { return '<option value="' + e.name + '">' + e.name + '</option>'; }).join('');
   sel.value = cur;
 }
 
 // ======================== PAYROLL ========================
 function renderPayroll() {
-  document.getElementById('payrollBody').innerHTML = employees.map(e => {
+  document.getElementById('payrollBody').innerHTML = employees.map(function(e) {
     const allowance = Math.round(e.salary * 0.1);
     const bonus = e.status === 'Đang làm' ? 2000000 : 0;
     const bhxh = Math.round(e.salary * 0.105);
     const taxable = e.salary + allowance + bonus - bhxh - 11000000;
     const tax = taxable > 0 ? Math.round(taxable * 0.1) : 0;
     const net = e.salary + allowance + bonus - bhxh - tax;
-    return `<tr>
-      <td><b>${e.name}</b></td>
-      <td><span class="badge badge-info">${e.dept}</span></td>
-      <td>${fmtMoney(e.salary)}</td>
-      <td>${fmtMoney(allowance)}</td>
-      <td style="color:var(--success)">${fmtMoney(bonus)}</td>
-      <td style="color:var(--danger)">-${fmtMoney(bhxh)}</td>
-      <td style="color:var(--danger)">-${fmtMoney(tax)}</td>
-      <td><b style="color:var(--primary)">${fmtMoney(net)}</b></td>
-      <td><span class="badge badge-success">Đã chi</span></td>
-      <td><button class="btn btn-outline btn-sm" onclick="printPayslip(${JSON.stringify(e.name)},${e.salary})">🖨️ In</button></td>
-    </tr>`;
+    return '<tr>' +
+      '<td><b>' + e.name + '</b></td>' +
+      '<td><span class="badge badge-info">' + e.dept + '</span></td>' +
+      '<td>' + fmtMoney(e.salary) + '</td>' +
+      '<td>' + fmtMoney(allowance) + '</td>' +
+      '<td style="color:var(--success)">' + fmtMoney(bonus) + '</td>' +
+      '<td style="color:var(--danger)">-' + fmtMoney(bhxh) + '</td>' +
+      '<td style="color:var(--danger)">-' + fmtMoney(tax) + '</td>' +
+      '<td><b style="color:var(--primary)">' + fmtMoney(net) + '</b></td>' +
+      '<td><span class="badge badge-success">Đã chi</span></td>' +
+      '<td><button class="btn btn-outline btn-sm" onclick="printPayslip(\'' + e.name.replace(/'/g,"\\'") + '\',' + e.salary + ')">🖨️ In</button></td></tr>';
   }).join('');
 }
 
@@ -1247,25 +1559,25 @@ function changeMonth(d) { attMonth += d; if(attMonth > 11){attMonth=0;attYear++;
 function renderAttendance() {
   const days = new Date(attYear,attMonth+1,0).getDate();
   const firstDay = new Date(attYear,attMonth,1).getDay();
-  const label = `Tháng ${attMonth+1}/${attYear}`;
+  const label = 'Tháng ' + (attMonth+1) + '/' + attYear;
   document.getElementById('attMonthLabel').textContent = label;
   const dayNames = ['CN','T2','T3','T4','T5','T6','T7'];
-  let html = dayNames.map(d => `<div class="att-day"><div class="att-day-name">${d}</div></div>`).join('');
-  for(let i=0;i<firstDay;i++) html += `<div class="att-day"><button class="att-cell empty-day"></button></div>`;
+  let html = dayNames.map(function(d) { return '<div class="att-day"><div class="att-day-name">' + d + '</div></div>'; }).join('');
+  for(let i=0;i<firstDay;i++) html += '<div class="att-day"><button class="att-cell empty-day"></button></div>';
   for(let d=1;d<=days;d++) {
     const dow = new Date(attYear,attMonth,d).getDay();
     const isWE = dow===0||dow===6;
     const today = attYear===2026&&attMonth===11&&d===17;
     let cls = isWE ? 'weekend' : (d<17 ? (Math.random()<0.95?'present':'absent') : (d===16?'leave':''));
     if(today) cls += ' today';
-    html += `<div class="att-day"><button class="att-cell ${cls}" title="${d}/${attMonth+1}/${attYear}">${d}</button></div>`;
+    html += '<div class="att-day"><button class="att-cell ' + cls + '" title="' + d + '/' + (attMonth+1) + '/' + attYear + '">' + d + '</button></div>';
   }
   document.getElementById('attGrid').innerHTML = html;
 }
 
 // ======================== LEAVES ========================
 function populateLeaveEmpSelect() {
-  document.getElementById('f_leaveEmp').innerHTML = employees.map(e=>`<option>${e.name}</option>`).join('');
+  document.getElementById('f_leaveEmp').innerHTML = employees.map(function(e){ return '<option>' + e.name + '</option>'; }).join('');
 }
 function calcLeaveDays() {
   const f = new Date(document.getElementById('f_leaveFrom').value);
@@ -1275,20 +1587,21 @@ function calcLeaveDays() {
 }
 function renderLeaves() {
   const sc = {'Đã duyệt':'badge-success','Chờ duyệt':'badge-warning','Từ chối':'badge-danger'};
-  document.getElementById('leaveBody').innerHTML = leaves.map((l,i) => `<tr>
-    <td><b>${l.emp}</b></td>
-    <td>${l.type}</td>
-    <td>${fmtDate(l.from)}</td>
-    <td>${fmtDate(l.to)}</td>
-    <td><b>${l.days}</b></td>
-    <td style="font-size:12px">${l.reason}</td>
-    <td style="font-size:12px">${l.approver}</td>
-    <td><span class="badge ${sc[l.status]||'badge-gray'}">${l.status}</span></td>
-    <td><div style="display:flex;gap:4px">
-      ${l.status==='Chờ duyệt'?`<button class="btn btn-success btn-sm" onclick="approveLeave(${i},true)">✓ Duyệt</button><button class="btn btn-outline btn-sm" onclick="approveLeave(${i},false)">✗ Từ chối</button>`:'' }
-      <button class="btn btn-danger btn-sm" onclick="deleteLeave(${i})" title="Xóa">🗑️</button>
-    </div></td>
-  </tr>`).join('');
+  document.getElementById('leaveBody').innerHTML = leaves.map(function(l,i) {
+    return '<tr>' +
+    '<td><b>' + l.emp + '</b></td>' +
+    '<td>' + l.type + '</td>' +
+    '<td>' + fmtDate(l.from) + '</td>' +
+    '<td>' + fmtDate(l.to) + '</td>' +
+    '<td><b>' + l.days + '</b></td>' +
+    '<td style="font-size:12px">' + l.reason + '</td>' +
+    '<td style="font-size:12px">' + l.approver + '</td>' +
+    '<td><span class="badge ' + (sc[l.status]||'badge-gray') + '">' + l.status + '</span></td>' +
+    '<td><div style="display:flex;gap:4px">' +
+      (l.status==='Chờ duyệt'? '<button class="btn btn-success btn-sm" onclick="approveLeave(' + i + ',true)">✓ Duyệt</button><button class="btn btn-outline btn-sm" onclick="approveLeave(' + i + ',false)">✗ Từ chối</button>':'') +
+      '<button class="btn btn-danger btn-sm" onclick="deleteLeave(' + i + ')" title="Xóa">🗑️</button>' +
+    '</div></td></tr>';
+  }).join('');
 }
 function addLeave() {
   const emp = document.getElementById('f_leaveEmp').value;
@@ -1296,7 +1609,7 @@ function addLeave() {
   const from = document.getElementById('f_leaveFrom').value;
   const to = document.getElementById('f_leaveTo').value;
   const days = Math.max(1,Math.round((new Date(to)-new Date(from))/(1000*60*60*24))+1);
-  leaves.unshift({emp,type:document.getElementById('f_leaveType').value,from,to,days,reason:document.getElementById('f_leaveReason').value||'Không có lý do',approver:document.getElementById('f_leaveApprover').value,status:'Chờ duyệt'});
+  leaves.unshift({emp:emp,type:document.getElementById('f_leaveType').value,from:from,to:to,days:days,reason:document.getElementById('f_leaveReason').value||'Không có lý do',approver:document.getElementById('f_leaveApprover').value,status:'Chờ duyệt'});
   saveData();
   renderLeaves();
   closeModal('leaveModal');
@@ -1311,8 +1624,8 @@ function approveLeave(i,approved) {
 // ======================== TABS ========================
 function switchTab(prefix, id, btn) {
   const container = btn.closest('.page');
-  container.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  container.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  container.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active')});
+  container.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active')});
   btn.classList.add('active');
   const el = document.getElementById(prefix+'-'+id);
   if(el) el.classList.add('active');
@@ -1321,17 +1634,16 @@ function switchTab(prefix, id, btn) {
 // ======================== SETTINGS ========================
 function saveSettings() { alert('✅ Thông tin công ty đã được lưu thành công!'); }
 
-// ======================== EXPORT EXCEL (SheetJS) ========================
+// ======================== EXPORT EXCEL ========================
 function exportToExcel(rows, columns, filename, sheetName) {
-  if(typeof XLSX === 'undefined') { alert('Thư viện SheetJS chưa tải. Vui lòng kiểm tra kết nối mạng.'); return; }
-  const data = rows.map(r => {
+  if(typeof XLSX === 'undefined') { alert('Thư viện SheetJS chưa tải.'); return; }
+  const data = rows.map(function(r) {
     const obj = {};
-    columns.forEach(c => { obj[c.header] = c.value(r); });
+    columns.forEach(function(c) { obj[c.header] = c.value(r); });
     return obj;
   });
   const ws = XLSX.utils.json_to_sheet(data);
-  ws['!cols'] = columns.map(c => ({ wch: c.width || 18 }));
-  // Style header row bold
+  ws['!cols'] = columns.map(function(c) { return { wch: c.width || 18 }; });
   const range = XLSX.utils.decode_range(ws['!ref']);
   for(let C = range.s.c; C <= range.e.c; C++) {
     const cell = ws[XLSX.utils.encode_cell({r:0,c:C})];
@@ -1344,96 +1656,96 @@ function exportToExcel(rows, columns, filename, sheetName) {
 
 function exportInvoices() {
   exportToExcel(invoices, [
-    {header:'Số HĐ',         value:r=>r.num,                      width:12},
-    {header:'Ngày HĐ',       value:r=>fmtDate(r.date),            width:12},
-    {header:'Khách hàng',    value:r=>r.cust,                     width:28},
-    {header:'MST',           value:r=>r.tax,                      width:14},
-    {header:'Giá trị (đ)',   value:r=>r.amt,                      width:16},
-    {header:'VAT (%)',        value:r=>r.vat,                      width:10},
-    {header:'Tổng cộng (đ)', value:r=>Math.round(r.amt*(1+r.vat/100)), width:16},
-    {header:'Trạng thái',    value:r=>r.status,                   width:16},
-    {header:'Diễn giải',     value:r=>r.desc,                     width:35},
+    {header:'Số HĐ', value:function(r){return r.num}, width:12},
+    {header:'Ngày HĐ', value:function(r){return fmtDate(r.date)}, width:12},
+    {header:'Khách hàng', value:function(r){return r.cust}, width:28},
+    {header:'MST', value:function(r){return r.tax}, width:14},
+    {header:'Giá trị (đ)', value:function(r){return r.amt}, width:16},
+    {header:'VAT (%)', value:function(r){return r.vat}, width:10},
+    {header:'Tổng cộng (đ)', value:function(r){return Math.round(r.amt*(1+r.vat/100))}, width:16},
+    {header:'Trạng thái', value:function(r){return r.status}, width:16},
+    {header:'Diễn giải', value:function(r){return r.desc}, width:35},
   ], 'PMA_HoaDon.xlsx', 'Hóa đơn');
 }
 
 function exportTransactions() {
   let bal = 1000000000;
-  const rows = transactions.map(t => { bal += t.thu - t.chi; return {...t, bal}; });
+  const rows = transactions.map(function(t) { bal += t.thu - t.chi; return Object.assign({}, t, {bal:bal}); });
   exportToExcel(rows, [
-    {header:'Ngày',          value:r=>fmtDate(r.date),  width:12},
-    {header:'Mã GD',         value:r=>r.code,            width:12},
-    {header:'Diễn giải',     value:r=>r.desc,            width:38},
-    {header:'Danh mục',      value:r=>r.cat,             width:24},
-    {header:'Thu (đ)',        value:r=>r.thu||'',         width:16},
-    {header:'Chi (đ)',        value:r=>r.chi||'',         width:16},
-    {header:'Số dư (đ)',      value:r=>r.bal,             width:16},
-    {header:'Tài khoản NH',  value:r=>r.bank,            width:24},
+    {header:'Ngày', value:function(r){return fmtDate(r.date)}, width:12},
+    {header:'Mã GD', value:function(r){return r.code}, width:12},
+    {header:'Diễn giải', value:function(r){return r.desc}, width:38},
+    {header:'Danh mục', value:function(r){return r.cat}, width:24},
+    {header:'Thu (đ)', value:function(r){return r.thu||''}, width:16},
+    {header:'Chi (đ)', value:function(r){return r.chi||''}, width:16},
+    {header:'Số dư (đ)', value:function(r){return r.bal}, width:16},
+    {header:'Tài khoản NH', value:function(r){return r.bank}, width:24},
   ], 'PMA_ThuChi.xlsx', 'Thu chi');
 }
 
 function exportDebts() {
   exportToExcel(debts, [
-    {header:'Khách hàng',         value:r=>r.cust,                        width:28},
-    {header:'MST',                value:r=>r.tax,                         width:14},
-    {header:'Nợ đầu kỳ (đ)',      value:r=>r.start,                       width:16},
-    {header:'Phát sinh (đ)',       value:r=>r.arise,                       width:16},
-    {header:'Đã thanh toán (đ)',   value:r=>r.paid,                        width:18},
-    {header:'Còn lại (đ)',         value:r=>r.start+r.arise-r.paid,        width:16},
-    {header:'Hạn thanh toán',     value:r=>fmtDate(r.due),                width:14},
+    {header:'Khách hàng', value:function(r){return r.cust}, width:28},
+    {header:'MST', value:function(r){return r.tax}, width:14},
+    {header:'Nợ đầu kỳ (đ)', value:function(r){return r.start}, width:16},
+    {header:'Phát sinh (đ)', value:function(r){return r.arise}, width:16},
+    {header:'Đã thanh toán (đ)', value:function(r){return r.paid}, width:18},
+    {header:'Còn lại (đ)', value:function(r){return r.start+r.arise-r.paid}, width:16},
+    {header:'Hạn thanh toán', value:function(r){return fmtDate(r.due)}, width:14},
   ], 'PMA_CongNo.xlsx', 'Công nợ');
 }
 
 function exportEmployees() {
   exportToExcel(employees, [
-    {header:'Họ và tên',          value:r=>r.name,          width:24},
-    {header:'Mã NV',              value:r=>r.code,          width:10},
-    {header:'Chức vụ',            value:r=>r.role,          width:24},
-    {header:'Phòng ban',          value:r=>r.dept,          width:14},
-    {header:'Email',              value:r=>r.email,         width:26},
-    {header:'Số điện thoại',      value:r=>r.phone,         width:14},
-    {header:'Ngày bắt đầu',       value:r=>fmtDate(r.start),width:12},
-    {header:'Lương cơ bản (đ)',   value:r=>r.salary,        width:16},
-    {header:'Trạng thái',         value:r=>r.status,        width:12},
+    {header:'Họ và tên', value:function(r){return r.name}, width:24},
+    {header:'Mã NV', value:function(r){return r.code}, width:10},
+    {header:'Chức vụ', value:function(r){return r.role}, width:24},
+    {header:'Phòng ban', value:function(r){return r.dept}, width:14},
+    {header:'Email', value:function(r){return r.email}, width:26},
+    {header:'Số điện thoại', value:function(r){return r.phone}, width:14},
+    {header:'Ngày bắt đầu', value:function(r){return fmtDate(r.start)}, width:12},
+    {header:'Lương cơ bản (đ)', value:function(r){return r.salary}, width:16},
+    {header:'Trạng thái', value:function(r){return r.status}, width:12},
   ], 'PMA_NhanVien.xlsx', 'Nhân viên');
 }
 
 function exportPayroll() {
-  const rows = employees.map(e => {
+  const rows = employees.map(function(e) {
     const allowance = Math.round(e.salary * 0.1);
     const bonus = e.status === 'Đang làm' ? 2000000 : 0;
     const bhxh = Math.round(e.salary * 0.105);
     const taxable = e.salary + allowance + bonus - bhxh - 11000000;
     const tax = taxable > 0 ? Math.round(taxable * 0.1) : 0;
     const net = e.salary + allowance + bonus - bhxh - tax;
-    return {name:e.name, dept:e.dept, salary:e.salary, allowance, bonus, bhxh, tax, net};
+    return {name:e.name, dept:e.dept, salary:e.salary, allowance:allowance, bonus:bonus, bhxh:bhxh, tax:tax, net:net};
   });
   exportToExcel(rows, [
-    {header:'Nhân viên',           value:r=>r.name,       width:24},
-    {header:'Phòng ban',           value:r=>r.dept,       width:14},
-    {header:'Lương cơ bản (đ)',    value:r=>r.salary,     width:16},
-    {header:'Phụ cấp (đ)',         value:r=>r.allowance,  width:14},
-    {header:'Thưởng (đ)',          value:r=>r.bonus,      width:14},
-    {header:'BHXH NV (đ)',         value:r=>r.bhxh,       width:14},
-    {header:'Thuế TNCN (đ)',       value:r=>r.tax,        width:14},
-    {header:'Thực nhận (đ)',       value:r=>r.net,        width:16},
+    {header:'Nhân viên', value:function(r){return r.name}, width:24},
+    {header:'Phòng ban', value:function(r){return r.dept}, width:14},
+    {header:'Lương cơ bản (đ)', value:function(r){return r.salary}, width:16},
+    {header:'Phụ cấp (đ)', value:function(r){return r.allowance}, width:14},
+    {header:'Thưởng (đ)', value:function(r){return r.bonus}, width:14},
+    {header:'BHXH NV (đ)', value:function(r){return r.bhxh}, width:14},
+    {header:'Thuế TNCN (đ)', value:function(r){return r.tax}, width:14},
+    {header:'Thực nhận (đ)', value:function(r){return r.net}, width:16},
   ], 'PMA_BangLuong_T12_2026.xlsx', 'Bảng lương T12');
 }
 
 function exportLeaves() {
   exportToExcel(leaves, [
-    {header:'Nhân viên',    value:r=>r.emp,          width:22},
-    {header:'Loại nghỉ',   value:r=>r.type,          width:20},
-    {header:'Từ ngày',     value:r=>fmtDate(r.from), width:12},
-    {header:'Đến ngày',    value:r=>fmtDate(r.to),   width:12},
-    {header:'Số ngày',     value:r=>r.days,          width:10},
-    {header:'Lý do',       value:r=>r.reason,        width:32},
-    {header:'Người duyệt', value:r=>r.approver,      width:22},
-    {header:'Trạng thái',  value:r=>r.status,        width:14},
+    {header:'Nhân viên', value:function(r){return r.emp}, width:22},
+    {header:'Loại nghỉ', value:function(r){return r.type}, width:20},
+    {header:'Từ ngày', value:function(r){return fmtDate(r.from)}, width:12},
+    {header:'Đến ngày', value:function(r){return fmtDate(r.to)}, width:12},
+    {header:'Số ngày', value:function(r){return r.days}, width:10},
+    {header:'Lý do', value:function(r){return r.reason}, width:32},
+    {header:'Người duyệt', value:function(r){return r.approver}, width:22},
+    {header:'Trạng thái', value:function(r){return r.status}, width:14},
   ], 'PMA_NghiPhep.xlsx', 'Nghỉ phép');
 }
 
 function exportTable(id) {
-  const map = {payrollTable: exportPayroll, debtTable: exportDebts};
+  var map = {payrollTable: exportPayroll, debtTable: exportDebts};
   if(map[id]) map[id](); else alert('Không tìm thấy dữ liệu để xuất.');
 }
 
@@ -1448,8 +1760,10 @@ function closeSidebar() {
 }
 
 // ======================== CHARTS ========================
+let chartsInitialized = false;
 function initCharts() {
-  // Revenue chart
+  if (chartsInitialized) return;
+  chartsInitialized = true;
   new Chart(document.getElementById('revenueChart'), {
     type: 'bar',
     data: {
@@ -1459,9 +1773,8 @@ function initCharts() {
         {label:'Chi phí',data:[280,260,320,290,350,313],backgroundColor:'rgba(239,68,68,0.6)',borderRadius:4}
       ]
     },
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:11},boxWidth:12}}},scales:{y:{ticks:{callback:v=>v+'M',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:11},boxWidth:12}}},scales:{y:{ticks:{callback:function(v){return v+'M'},font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
   });
-  // Expense donut
   new Chart(document.getElementById('expenseChart'), {
     type: 'doughnut',
     data: {
@@ -1470,16 +1783,14 @@ function initCharts() {
     },
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12,padding:8}}},cutout:'65%'}
   });
-  // Profit chart
   new Chart(document.getElementById('profitChart'), {
     type: 'line',
     data: {
       labels: ['T7','T8','T9','T10','T11','T12'],
       datasets:[{label:'Lợi nhuận (triệu đ)',data:[440,420,490,460,540,533],borderColor:'#1e6fe8',backgroundColor:'rgba(30,111,232,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#1e6fe8'}]
     },
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11},boxWidth:12}}},scales:{y:{ticks:{callback:v=>v+'M',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:11},boxWidth:12}}},scales:{y:{ticks:{callback:function(v){return v+'M'},font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
   });
-  // Attendance donut
   new Chart(document.getElementById('attChart'), {
     type: 'doughnut',
     data: {
@@ -1492,63 +1803,62 @@ function initCharts() {
 
 // ======================== PRINT PAYSLIP ========================
 function printPayslip(name, salary) {
-  const emp = employees.find(e => e.name === name);
+  var emp = employees.find(function(e) { return e.name === name; });
   if(!emp) return;
-  const allowance = Math.round(emp.salary * 0.1);
-  const bonus = emp.status === 'Đang làm' ? 2000000 : 0;
-  const bhxh = Math.round(emp.salary * 0.105);
-  const taxable = emp.salary + allowance + bonus - bhxh - 11000000;
-  const tax = taxable > 0 ? Math.round(taxable * 0.1) : 0;
-  const net = emp.salary + allowance + bonus - bhxh - tax;
-  const win = window.open('','_blank','width=700,height=600');
-  if(!win) { alert('Trình duyệt chặn popup. Vui lòng cho phép popup cho trang này.'); return; }
-  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Phiếu lương – ${name}</title>
-  <style>body{font-family:Arial,sans-serif;padding:32px;color:#1e293b;max-width:620px;margin:auto}
-  h2{text-align:center;color:#1e6fe8;margin-bottom:4px}
-  .sub{text-align:center;color:#64748b;font-size:13px;margin-bottom:24px}
-  table{width:100%;border-collapse:collapse;margin-bottom:16px}
-  th,td{padding:9px 12px;border:1px solid #e2e8f0;font-size:13px}
-  th{background:#f0f4f8;font-weight:600;text-align:left}
-  .total{background:#eff6ff;font-weight:700;font-size:15px}
-  .footer{text-align:center;margin-top:32px;font-size:12px;color:#94a3b8}
-  @media print{button{display:none}}
-  </style></head><body>
-  <h2>PHIẾU LƯƠNG THÁNG 12/2026</h2>
-  <div class="sub">Công ty TNHH PMA · 123 Nguyễn Huệ, Q.1, TP.HCM</div>
-  <table><tr><th>Nhân viên</th><td>${emp.name}</td><th>Mã NV</th><td>${emp.code}</td></tr>
-  <tr><th>Phòng ban</th><td>${emp.dept}</td><th>Chức vụ</th><td>${emp.role}</td></tr></table>
-  <table><tr><th colspan="2">KHOẢN THU NHẬP</th><th>SỐ TIỀN</th></tr>
-  <tr><td colspan="2">Lương cơ bản</td><td>${fmtMoney(emp.salary)}</td></tr>
-  <tr><td colspan="2">Phụ cấp (10%)</td><td>${fmtMoney(allowance)}</td></tr>
-  <tr><td colspan="2">Thưởng tháng</td><td>${fmtMoney(bonus)}</td></tr>
-  <tr><th colspan="2">KHOẢN KHẤU TRỪ</th><th></th></tr>
-  <tr><td colspan="2">BHXH nhân viên (10.5%)</td><td style="color:#ef4444">-${fmtMoney(bhxh)}</td></tr>
-  <tr><td colspan="2">Thuế TNCN</td><td style="color:#ef4444">-${fmtMoney(tax)}</td></tr>
-  <tr class="total"><td colspan="2">THỰC NHẬN</td><td style="color:#1e6fe8">${fmtMoney(net)}</td></tr></table>
-  <div style="display:flex;justify-content:space-around;margin-top:40px;font-size:12px">
-    <div style="text-align:center"><div style="margin-bottom:60px"><b>Người lập</b></div>Kế toán trưởng</div>
-    <div style="text-align:center"><div style="margin-bottom:60px"><b>Người nhận</b></div>${emp.name}</div>
-    <div style="text-align:center"><div style="margin-bottom:60px"><b>Giám đốc</b></div>Ký & đóng dấu</div>
-  </div>
-  <div class="footer">In ngày: 17/12/2026 · Phần mềm Kế toán & HCNS – PMA</div>
-  <br><button onclick="window.print()" style="padding:8px 20px;background:#1e6fe8;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px">🖨️ In phiếu lương</button>
-  </body></html>`);
+  var allowance = Math.round(emp.salary * 0.1);
+  var bonus = emp.status === 'Đang làm' ? 2000000 : 0;
+  var bhxh = Math.round(emp.salary * 0.105);
+  var taxable = emp.salary + allowance + bonus - bhxh - 11000000;
+  var tax = taxable > 0 ? Math.round(taxable * 0.1) : 0;
+  var net = emp.salary + allowance + bonus - bhxh - tax;
+  var win = window.open('','_blank','width=700,height=600');
+  if(!win) { alert('Trình duyệt chặn popup.'); return; }
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Phiếu lương – ' + name + '</title>' +
+  '<style>body{font-family:Arial,sans-serif;padding:32px;color:#1e293b;max-width:620px;margin:auto}' +
+  'h2{text-align:center;color:#1e6fe8;margin-bottom:4px}' +
+  '.sub{text-align:center;color:#64748b;font-size:13px;margin-bottom:24px}' +
+  'table{width:100%;border-collapse:collapse;margin-bottom:16px}' +
+  'th,td{padding:9px 12px;border:1px solid #e2e8f0;font-size:13px}' +
+  'th{background:#f0f4f8;font-weight:600;text-align:left}' +
+  '.total{background:#eff6ff;font-weight:700;font-size:15px}' +
+  '.footer{text-align:center;margin-top:32px;font-size:12px;color:#94a3b8}' +
+  '@media print{button{display:none}}</style></head><body>' +
+  '<h2>PHIẾU LƯƠNG THÁNG 12/2026</h2>' +
+  '<div class="sub">Công ty TNHH PMA · 123 Nguyễn Huệ, Q.1, TP.HCM</div>' +
+  '<table><tr><th>Nhân viên</th><td>' + emp.name + '</td><th>Mã NV</th><td>' + emp.code + '</td></tr>' +
+  '<tr><th>Phòng ban</th><td>' + emp.dept + '</td><th>Chức vụ</th><td>' + emp.role + '</td></tr></table>' +
+  '<table><tr><th colspan="2">KHOẢN THU NHẬP</th><th>SỐ TIỀN</th></tr>' +
+  '<tr><td colspan="2">Lương cơ bản</td><td>' + fmtMoney(emp.salary) + '</td></tr>' +
+  '<tr><td colspan="2">Phụ cấp (10%)</td><td>' + fmtMoney(allowance) + '</td></tr>' +
+  '<tr><td colspan="2">Thưởng tháng</td><td>' + fmtMoney(bonus) + '</td></tr>' +
+  '<tr><th colspan="2">KHOẢN KHẤU TRỪ</th><th></th></tr>' +
+  '<tr><td colspan="2">BHXH nhân viên (10.5%)</td><td style="color:#ef4444">-' + fmtMoney(bhxh) + '</td></tr>' +
+  '<tr><td colspan="2">Thuế TNCN</td><td style="color:#ef4444">-' + fmtMoney(tax) + '</td></tr>' +
+  '<tr class="total"><td colspan="2">THỰC NHẬN</td><td style="color:#1e6fe8">' + fmtMoney(net) + '</td></tr></table>' +
+  '<div style="display:flex;justify-content:space-around;margin-top:40px;font-size:12px">' +
+    '<div style="text-align:center"><div style="margin-bottom:60px"><b>Người lập</b></div>Kế toán trưởng</div>' +
+    '<div style="text-align:center"><div style="margin-bottom:60px"><b>Người nhận</b></div>' + emp.name + '</div>' +
+    '<div style="text-align:center"><div style="margin-bottom:60px"><b>Giám đốc</b></div>Ký & đóng dấu</div>' +
+  '</div>' +
+  '<div class="footer">In ngày: 17/12/2026 · Phần mềm Kế toán & HCNS – PMA</div>' +
+  '<br><button onclick="window.print()" style="padding:8px 20px;background:#1e6fe8;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px">🖨️ In phiếu lương</button>' +
+  '</body></html>');
   win.document.close();
 }
 
-// ======================== PERSIST (localStorage) ========================
+// ======================== PERSIST ========================
 function saveData() {
   try {
-    localStorage.setItem('pma_invoices',     JSON.stringify(invoices));
+    localStorage.setItem('pma_invoices', JSON.stringify(invoices));
     localStorage.setItem('pma_transactions', JSON.stringify(transactions));
-    localStorage.setItem('pma_employees',    JSON.stringify(employees));
-    localStorage.setItem('pma_debts',        JSON.stringify(debts));
-    localStorage.setItem('pma_leaves',       JSON.stringify(leaves));
+    localStorage.setItem('pma_employees', JSON.stringify(employees));
+    localStorage.setItem('pma_debts', JSON.stringify(debts));
+    localStorage.setItem('pma_leaves', JSON.stringify(leaves));
   } catch(e) {}
 }
 function loadData() {
   try {
-    const g = k => { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; };
+    var g = function(k) { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; };
     invoices     = g('pma_invoices')     || invoices;
     transactions = g('pma_transactions') || transactions;
     employees    = g('pma_employees')    || employees;
@@ -1559,7 +1869,7 @@ function loadData() {
 
 // ======================== DELETE ========================
 function deleteInvoice(i) {
-  if(!confirm(`Xóa hóa đơn #${invoices[i].num}?`)) return;
+  if(!confirm('Xóa hóa đơn #' + invoices[i].num + '?')) return;
   invoices.splice(i,1); saveData(); renderInvoices(invoices);
 }
 function deleteTransaction(i) {
@@ -1567,7 +1877,7 @@ function deleteTransaction(i) {
   transactions.splice(i,1); saveData(); renderTransactions();
 }
 function deleteEmployee(i) {
-  if(!confirm(`Xóa nhân viên ${employees[i].name}?`)) return;
+  if(!confirm('Xóa nhân viên ' + employees[i].name + '?')) return;
   employees.splice(i,1); saveData(); renderEmployees(employees); renderPayroll();
 }
 function deleteLeave(i) {
@@ -1579,54 +1889,52 @@ function deleteDebt(i) {
   debts.splice(i,1); saveData(); renderDebts();
 }
 
-// ======================== EDIT INVOICE ========================
+// ======================== EDIT ========================
 let _editInvIdx = -1;
 function editInvoice(i) {
   _editInvIdx = i;
-  const v = invoices[i];
-  document.getElementById('f_invNum').value    = v.num;
-  document.getElementById('f_invDate').value   = v.date;
-  document.getElementById('f_invCust').value   = v.cust;
-  document.getElementById('f_invTax').value    = v.tax||'';
-  document.getElementById('f_invAmt').value    = v.amt;
-  document.getElementById('f_invVat').value    = v.vat;
-  document.getElementById('f_invDesc').value   = v.desc||'';
+  var v = invoices[i];
+  document.getElementById('f_invNum').value = v.num;
+  document.getElementById('f_invDate').value = v.date;
+  document.getElementById('f_invCust').value = v.cust;
+  document.getElementById('f_invTax').value = v.tax||'';
+  document.getElementById('f_invAmt').value = v.amt;
+  document.getElementById('f_invVat').value = v.vat;
+  document.getElementById('f_invDesc').value = v.desc||'';
   document.getElementById('f_invStatus').value = v.status;
   calcVAT();
   document.querySelector('#invoiceModal .modal-title').textContent = '✏️ Sửa hóa đơn';
   openModal('invoiceModal');
 }
 
-// ======================== EDIT EMPLOYEE ========================
 let _editEmpIdx = -1;
 function editEmployee(i) {
   _editEmpIdx = i;
-  const v = employees[i];
-  document.getElementById('f_empName').value   = v.name;
-  document.getElementById('f_empCode').value   = v.code;
-  document.getElementById('f_empEmail').value  = v.email;
-  document.getElementById('f_empPhone').value  = v.phone;
-  document.getElementById('f_empRole').value   = v.role;
-  document.getElementById('f_empDept').value   = v.dept;
-  document.getElementById('f_empStart').value  = v.start;
+  var v = employees[i];
+  document.getElementById('f_empName').value = v.name;
+  document.getElementById('f_empCode').value = v.code;
+  document.getElementById('f_empEmail').value = v.email;
+  document.getElementById('f_empPhone').value = v.phone;
+  document.getElementById('f_empRole').value = v.role;
+  document.getElementById('f_empDept').value = v.dept;
+  document.getElementById('f_empStart').value = v.start;
   document.getElementById('f_empSalary').value = v.salary;
   document.getElementById('f_empStatus').value = v.status;
   document.querySelector('#employeeModal .modal-title').textContent = '✏️ Sửa thông tin nhân viên';
   openModal('employeeModal');
 }
 
-// ======================== EDIT DEBT ========================
 function editDebt(i) {
-  const d = debts[i];
-  const cust = prompt('Tên khách hàng:', d.cust); if(!cust) return;
-  const paid = +prompt('Đã thanh toán (đ):', d.paid); if(isNaN(paid)) return;
+  var d = debts[i];
+  var cust = prompt('Tên khách hàng:', d.cust); if(!cust) return;
+  var paid = +prompt('Đã thanh toán (đ):', d.paid); if(isNaN(paid)) return;
   debts[i].cust = cust;
   debts[i].paid = paid;
   saveData(); renderDebts();
 }
 
 // ======================== INIT ========================
-document.addEventListener('DOMContentLoaded', () => {
+function initApp() {
   loadData();
   renderInvoices(invoices);
   renderTransactions();
@@ -1640,6 +1948,12 @@ document.addEventListener('DOMContentLoaded', () => {
   initCharts();
   document.getElementById('topbarAction').style.display = 'none';
   window._currentPage = 'dashboard';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (checkAuth()) {
+    initApp();
+  }
 });
 </script>
 </body>
